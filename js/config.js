@@ -136,14 +136,16 @@
       id: 3,
       name: 'Flare Corridor',
       difficulty: 'Medium',
-      subtitle: 'Furl during surges or ride them to victory.',
+      subtitle: 'Fast solar currents, dense moving asteroids & flare surges.',
       worldRadius: 1320,
       spawn: { x: -680, y: -180, vx: 70, vy: 95, angle: 0.35 },
-      flareInterval: 9.5,
+      flareInterval: 8.5,
+      windShiftSpeed: 0.34,
+      windShiftAmp: 0.50,
       stars: [
         {
           x: -40, y: 20, radius: 80, coronaRadius: 190, skimRadius: 255,
-          gravity: 6000000, flux: 27000000,
+          gravity: 6000000, flux: 31500000,
           coreColor: '#fff6e0', midColor: '#ffab40', outerColor: '#ff4f2c'
         }
       ],
@@ -159,9 +161,9 @@
         { x: 740, y: -180 }
       ],
       gate: { x: 880, y: 380 },
-      asteroidCount: 20,
-      asteroidSpeed: 34,
-      asteroidMinDist: 230,
+      asteroidCount: 28,
+      asteroidSpeed: 42,
+      asteroidMinDist: 215,
       orbCount: 20,
       nebulaTint: 'rgba(255, 92, 119, 0.07)'
     },
