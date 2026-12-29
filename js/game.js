@@ -123,6 +123,14 @@
         this.toggleMute();
         this.ui.updateSettingsUI(this.audio.muted, this.renderer.showPrediction);
       });
+      document.getElementById('range-music-vol').addEventListener('input', (e) => {
+        this.audio.unlock();
+        this.audio.setMusicVolume(Number(e.target.value) / 100);
+      });
+      document.getElementById('range-sfx-vol').addEventListener('input', (e) => {
+        this.audio.unlock();
+        this.audio.setSfxVolume(Number(e.target.value) / 100);
+      });
       document.getElementById('btn-set-traj').addEventListener('click', () => {
         click();
         this.renderer.showPrediction = !this.renderer.showPrediction;
@@ -428,6 +436,9 @@
 
       // Independent solar sail gimbal angle (-75° to +75° relative to hull) with smooth damping
       const sailRot = this.input.getSailRotate();
+      if (sailRot !== 0) {
+        this.audio.playSailRotate();
+      }
       const targetVel = sailRot * 2.2;
       craft.sailAngularVel = U.lerp(craft.sailAngularVel, targetVel, 1 - Math.exp(-12 * dt));
       const maxOffset = (75 * Math.PI) / 180;
@@ -508,6 +519,7 @@
       // Extreme solar wind & corona heat gradually wear down sail durability
       if (craft.heatLevel > 0.45 && craft.sailDurability > 10) {
         craft.sailDurability = Math.max(10, craft.sailDurability - (craft.heatLevel - 0.3) * 14 * dt);
+        this.audio.playWarning();
       }
       if (world.flares.length > 0 && craft.sailDeploy > 0.35 && craft.sailDurability > 10) {
         for (const f of world.flares) {

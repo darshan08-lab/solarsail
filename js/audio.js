@@ -19,12 +19,16 @@
   class AudioEngine {
     constructor(muted) {
       this.muted = Boolean(muted);
+      this.musicVolume = 0.7;
+      this.sfxVolume = 0.8;
       this.pools = {};
       this.indices = {};
       this.ctx = null;
       this.droneGain = null;
       this.droneFilter = null;
       this.unlocked = false;
+      this.lastSailTick = 0;
+      this.lastWarnTick = 0;
 
       this._initPools();
     }
@@ -115,21 +119,68 @@
     updateDrone(active, fluxStrength, speedRatio) {
       if (!this.ctx || !this.droneGain || !this.droneFilter) return;
       const now = this.ctx.currentTime;
-      const targetGain = this.muted || !active ? 0.0 : Math.min(0.11, 0.03 + fluxStrength * 0.035 + speedRatio * 0.035);
+      const base = Math.min(0.14, 0.035 + fluxStrength * 0.04 + speedRatio * 0.04);
+      const targetGain = this.muted || !active ? 0.0 : base * this.musicVolume;
       const targetFreq = 180 + Math.min(520, fluxStrength * 180 + speedRatio * 240);
       this.droneGain.gain.setTargetAtTime(targetGain, now, 0.12);
       this.droneFilter.frequency.setTargetAtTime(targetFreq, now, 0.12);
     }
 
+    setMusicVolume(v) {
+      this.musicVolume = Math.max(0, Math.min(1, Number(v)));
+    }
+
+    setSfxVolume(v) {
+      this.sfxVolume = Math.max(0, Math.min(1, Number(v)));
+    }
+
+    playSailRotate() {
+      if (this.muted || !this.ctx || this.sfxVolume <= 0) return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastSailTick < 0.11) return;
+      this.lastSailTick = now;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.exponentialRampToValueAtTime(320, now + 0.045);
+      gain.gain.setValueAtTime(0.035 * this.sfxVolume, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.055);
+    }
+
+    playWarning() {
+      if (this.muted || !this.ctx || this.sfxVolume <= 0) return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastWarnTick < 0.9) return;
+      this.lastWarnTick = now;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.setValueAtTime(520, now + 0.09);
+      gain.gain.setValueAtTime(0.055 * this.sfxVolume, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.22);
+    }
+
     play(name) {
-      if (this.muted) return;
+      if (this.muted || this.sfxVolume <= 0) return;
       const list = this.pools[name];
+      const cfg = SFX_MANIFEST[name];
       if (!list || list.length === 0) return;
 
       const idx = this.indices[name] % list.length;
       this.indices[name] = idx + 1;
       const el = list[idx];
       try {
+        el.volume = (cfg ? cfg.volume : 0.45) * this.sfxVolume;
         el.currentTime = 0;
         const p = el.play();
         if (p && typeof p.catch === 'function') {
