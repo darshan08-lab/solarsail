@@ -33,8 +33,8 @@
       this.combo = 1;
       this.comboTimer = 0;
       this.sectorTime = 0;
-      this.timeLimit = sector.id === 1 ? 150 : 100 + sector.id * 15; // extra relaxed time for Level 1 tutorial
-      this.tutorialStep = sector.id === 1 ? 1 : 0; // 1..3 guided tutorial on Level 1
+      this.timeLimit = 150;
+      this.tutorialStep = 0;
       this.efficiencyTick = 0;
       this.orbsCollected = 0;
       this.skims = 0;
@@ -91,8 +91,7 @@
 
       document.getElementById('btn-play').addEventListener('click', () => {
         click();
-        this.score = 0;
-        this.startSector(this.selectedSectorId, false);
+        this.ui.showLevels(true);
       });
       document.getElementById('btn-levels').addEventListener('click', () => {
         click();
@@ -139,7 +138,15 @@
       });
       document.getElementById('btn-set-reset').addEventListener('click', () => {
         click();
-        this.save = { bestScore: 0, unlockedSector: 1, completedSectors: [], muted: this.audio.muted };
+        this.save = {
+          bestScore: 0,
+          unlockedSector: 1,
+          completedSectors: [],
+          levelStars: {},
+          levelBest: {},
+          achievements: [],
+          muted: this.audio.muted
+        };
         this.selectedSectorId = 1;
         U.writeSave(C.STORAGE_KEY, this.save);
         this.ui.showSettings(false);
