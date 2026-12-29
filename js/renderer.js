@@ -810,6 +810,26 @@
         ctx.fill();
       }
 
+      // Diegetic Sail Angle Protractor Arc (-75° to +75° relative to hull)
+      ctx.save();
+      ctx.translate(-10, 0);
+      const maxArc = (75 * Math.PI) / 180;
+      ctx.strokeStyle = 'rgba(76, 201, 240, 0.24)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, 44, -maxArc, maxArc);
+      ctx.stroke();
+
+      // Current sail angle indicator tick & normal line
+      const sa = craft.sailOffset || 0;
+      ctx.strokeStyle = 'rgba(255, 209, 102, 0.75)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(sa) * 37, Math.sin(sa) * 37);
+      ctx.lineTo(Math.cos(sa) * 50, Math.sin(sa) * 50);
+      ctx.stroke();
+      ctx.restore();
+
       // Shield shimmer while invulnerable
       if (craft.invulnTimer > 0) {
         ctx.strokeStyle = 'rgba(128, 255, 219, 0.65)';

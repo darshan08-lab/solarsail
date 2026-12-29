@@ -13,6 +13,8 @@
       this.virtual = {
         left: false,
         right: false,
+        sailCCW: false,
+        sailCW: false,
         deploy: false,
         furl: false,
         burstPressed: false
@@ -127,8 +129,8 @@
 
     getSailRotate() {
       let r = 0;
-      if (this.keys.has('KeyQ')) r -= 1;
-      if (this.keys.has('KeyE')) r += 1;
+      if (this.keys.has('KeyQ') || this.virtual.sailCCW) r -= 1;
+      if (this.keys.has('KeyE') || this.virtual.sailCW) r += 1;
       return r;
     }
 

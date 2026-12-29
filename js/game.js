@@ -72,6 +72,8 @@
 
       this.input.bindTouchButton(document.getElementById('touch-left'), 'left', false);
       this.input.bindTouchButton(document.getElementById('touch-right'), 'right', false);
+      this.input.bindTouchButton(document.getElementById('touch-sail-ccw'), 'sailCCW', false);
+      this.input.bindTouchButton(document.getElementById('touch-sail-cw'), 'sailCW', false);
       this.input.bindTouchButton(document.getElementById('touch-furl'), 'furl', false);
       this.input.bindTouchButton(document.getElementById('touch-deploy'), 'deploy', false);
       this.input.bindTouchButton(document.getElementById('touch-burst'), null, true);
@@ -370,11 +372,14 @@
       craft.turnInput = turn;
       craft.angle = U.normAngle(craft.angle + turn * C.ROTATE_SPEED * dt);
 
-      // Independent solar sail gimbal angle (-75° to +75° relative to hull)
+      // Independent solar sail gimbal angle (-75° to +75° relative to hull) with smooth damping
       const sailRot = this.input.getSailRotate();
-      if (sailRot !== 0) {
-        const maxOffset = (75 * Math.PI) / 180;
-        craft.sailOffset = U.clamp(craft.sailOffset + sailRot * 2.1 * dt, -maxOffset, maxOffset);
+      const targetVel = sailRot * 2.2;
+      craft.sailAngularVel = U.lerp(craft.sailAngularVel, targetVel, 1 - Math.exp(-12 * dt));
+      const maxOffset = (75 * Math.PI) / 180;
+      craft.sailOffset = U.clamp(craft.sailOffset + craft.sailAngularVel * dt, -maxOffset, maxOffset);
+      if (Math.abs(craft.sailOffset) >= maxOffset && Math.sign(craft.sailOffset) === Math.sign(craft.sailAngularVel)) {
+        craft.sailAngularVel = 0;
       }
 
       const sailAdj = this.input.getSailAdjust();
@@ -810,6 +815,7 @@
         score: this.score,
         combo: this.combo,
         sailDeploy: this.craft.sailDeploy,
+        sailOffset: this.craft.sailOffset,
         charge: this.craft.charge,
         speed: Math.hypot(this.craft.vx, this.craft.vy),
         flux: this.craft.lastFlux,

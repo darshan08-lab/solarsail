@@ -25,6 +25,7 @@
 
         sailPct: document.getElementById('hud-sail-pct'),
         sailBar: document.getElementById('hud-sail-bar'),
+        sailAngle: document.getElementById('hud-sail-angle'),
         chargePct: document.getElementById('hud-charge-pct'),
         chargeBar: document.getElementById('hud-charge-bar'),
         speed: document.getElementById('hud-speed'),
@@ -258,6 +259,11 @@
       const sailPct = Math.round(data.sailDeploy * 100);
       this.el.sailPct.textContent = `${sailPct}%`;
       this.el.sailBar.style.width = `${sailPct}%`;
+
+      if (this.el.sailAngle) {
+        const deg = Math.round((data.sailOffset * 180) / Math.PI);
+        this.el.sailAngle.textContent = `${deg > 0 ? '+' : ''}${deg}°`;
+      }
 
       const chargePct = Math.round(data.charge);
       this.el.chargePct.textContent = `${chargePct}%`;
