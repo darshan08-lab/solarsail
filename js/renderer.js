@@ -24,10 +24,19 @@
       this.time = 0;
 
       // Multi-layer parallax starfield generated once
-      this.starfield = this._buildStarfield(220);
+      this.starfield = this._buildStarfield(240);
       this.galaxies = this._buildGalaxies();
+      this.distantPlanets = this._buildDistantPlanets();
       this.showPrediction = true;
       this.resize();
+    }
+
+    _buildDistantPlanets() {
+      return [
+        { x: 0.14, y: 0.72, r: 34, parallax: 0.05, c1: '#64748b', c2: '#1e293b', rim: 'rgba(255, 214, 128, 0.35)', ringed: false },
+        { x: 0.86, y: 0.34, r: 52, parallax: 0.06, c1: '#7dd3fc', c2: '#172554', rim: 'rgba(128, 255, 219, 0.32)', ringed: true },
+        { x: 0.72, y: 0.86, r: 24, parallax: 0.04, c1: '#fca5a5', c2: '#450a0a', rim: 'rgba(255, 190, 120, 0.28)', ringed: false }
+      ];
     }
 
     _buildGalaxies() {
@@ -117,9 +126,10 @@
         ctx.fillRect(0, 0, w, h);
       }
 
-      // 2. Distant Galaxies & Parallax Starfield
+      // 2. Distant Galaxies, Parallax Starfield & Distant Planets
       this._drawGalaxies(ctx, w, h);
       this._drawStarfield(ctx, w, h);
+      this._drawDistantPlanets(ctx, w, h);
 
       if (!world) return;
 
@@ -242,8 +252,78 @@
         ctx.beginPath();
         ctx.arc(x, y, s.r, 0, Math.PI * 2);
         ctx.fill();
+
+        // Subtle cross-flare on the brightest foreground stars
+        if (s.r > 2.25) {
+          const flare = s.r * 2.8 * twinkle;
+          ctx.globalAlpha = s.alpha * 0.28 * twinkle;
+          ctx.strokeStyle = s.color;
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.moveTo(x - flare, y);
+          ctx.lineTo(x + flare, y);
+          ctx.moveTo(x, y - flare);
+          ctx.lineTo(x, y + flare);
+          ctx.stroke();
+        }
       }
       ctx.globalAlpha = 1;
+    }
+
+    _drawDistantPlanets(ctx, w, h) {
+      ctx.save();
+      for (let i = 0; i < this.distantPlanets.length; i += 1) {
+        const p = this.distantPlanets[i];
+        let x = (w * p.x - this.camX * p.parallax) % (w + 200);
+        let y = (h * p.y - this.camY * p.parallax) % (h + 200);
+        if (x < -100) x += w + 200;
+        if (y < -100) y += h + 200;
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.globalAlpha = 0.55;
+
+        if (p.ringed) {
+          ctx.save();
+          ctx.rotate(-0.26);
+          ctx.strokeStyle = 'rgba(200, 230, 255, 0.26)';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.r * 1.9, p.r * 0.36, 0, Math.PI, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        const g = ctx.createRadialGradient(-p.r * 0.32, -p.r * 0.32, p.r * 0.1, 0, 0, p.r);
+        g.addColorStop(0, p.c1);
+        g.addColorStop(0.58, p.c2);
+        g.addColorStop(1, '#040712');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Atmospheric crescent rim highlight
+        ctx.strokeStyle = p.rim;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.r - 0.5, -Math.PI * 0.9, -Math.PI * 0.15);
+        ctx.stroke();
+
+        if (p.ringed) {
+          ctx.save();
+          ctx.rotate(-0.26);
+          ctx.strokeStyle = 'rgba(220, 238, 255, 0.38)';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.r * 1.9, p.r * 0.36, 0, 0, Math.PI);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+      ctx.restore();
     }
 
     _drawBoundary(ctx, r) {
@@ -355,6 +435,21 @@
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
         ctx.fill();
+
+        // Animated solar prominence arcs on the photosphere limb
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.strokeStyle = s.outerColor;
+        ctx.globalAlpha = 0.38;
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 4; i += 1) {
+          const a = i * (Math.PI * 0.5) + this.time * 0.22 + s.x * 0.01;
+          const lift = s.radius + 6 + Math.sin(this.time * 2.8 + i * 1.7) * 5;
+          ctx.beginPath();
+          ctx.arc(0, 0, lift, a, a + 0.38);
+          ctx.stroke();
+        }
+        ctx.restore();
 
         // Rotating soft corona rays
         ctx.save();
