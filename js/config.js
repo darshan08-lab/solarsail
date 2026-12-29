@@ -101,10 +101,12 @@
       id: 2,
       name: 'Amber Belt',
       difficulty: 'Easy',
-      subtitle: 'Slingshot around the ringed giant.',
+      subtitle: 'Shifting solar winds and a ringed giant slingshot.',
       worldRadius: 1260,
       spawn: { x: -640, y: 200, vx: 40, vy: -115, angle: -0.95 },
       flareInterval: 0,
+      windShiftSpeed: 0.24,      // gentle rotating solar wind cross-current
+      windShiftAmp: 0.42,        // max swing angle in radians (~24 deg)
       stars: [
         {
           x: -140, y: -40, radius: 72, coronaRadius: 170, skimRadius: 230,

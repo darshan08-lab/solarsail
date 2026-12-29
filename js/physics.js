@@ -37,8 +37,19 @@
       const dy = y - s.y;
       const dSq = Math.max(dx * dx + dy * dy, (s.radius + 20) * (s.radius + 20));
       const d = Math.sqrt(dSq);
-      const lx = dx / d; // away from star
-      const ly = dy / d;
+      let lx = dx / d; // away from star
+      let ly = dy / d;
+
+      // Optional shifting solar wind cross-current (Level 2+)
+      if (world.sector.windShiftSpeed) {
+        const shift = Math.sin(Date.now() * 0.001 * world.sector.windShiftSpeed) * (world.sector.windShiftAmp || 0.35);
+        const cs = Math.cos(shift);
+        const sn = Math.sin(shift);
+        const rlx = lx * cs - ly * sn;
+        const rly = lx * sn + ly * cs;
+        lx = rlx;
+        ly = rly;
+      }
 
       // Gravity pulls inward toward the star
       const gMag = s.gravity / dSq;
