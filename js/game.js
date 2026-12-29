@@ -33,6 +33,8 @@
       this.combo = 1;
       this.comboTimer = 0;
       this.sectorTime = 0;
+      this.timeLimit = 100 + sector.id * 15; // generous arcade countdown (115s–190s)
+      this.efficiencyTick = 0;
       this.orbsCollected = 0;
       this.skims = 0;
       this.damageFlash = 0;
@@ -261,6 +263,8 @@
       this.combo = 1;
       this.comboTimer = 0;
       this.sectorTime = 0;
+      this.timeLimit = 100 + sector.id * 15; // generous arcade countdown (115s–190s)
+      this.efficiencyTick = 0;
       this.orbsCollected = 0;
       this.skims = 0;
       this.damageFlash = 0;
@@ -349,6 +353,22 @@
       const world = this.world;
       const craft = this.craft;
       this.sectorTime += dt;
+
+      // Countdown timer check
+      if (this.sectorTime >= this.timeLimit) {
+        this._gameOver('Mission timer expired.');
+        return;
+      }
+
+      // Passive efficiency score reward for maintaining effective sail angle
+      if (craft.sailDeploy > 0.45 && craft.sailCosTheta > 0.55 && Math.hypot(craft.vx, craft.vy) > 105) {
+        this.efficiencyTick += dt;
+        if (this.efficiencyTick >= 1.5) {
+          this.efficiencyTick = 0;
+          this.score += 15;
+          this.sectorScore += 15;
+        }
+      }
 
       // Combo decay
       if (this.combo > 1) {
@@ -948,6 +968,8 @@
       const relaysLit = this.world.relays.filter((r) => r.active).length;
       this.ui.updateHUD({
         sectorId: this.currentSectorId,
+        difficulty: this.world.sector.difficulty,
+        timeRemaining: this.timeLimit - this.sectorTime,
         relaysLit,
         relaysTotal: this.world.relays.length,
         hull: this.craft.hull,
@@ -958,6 +980,8 @@
         sailOffset: this.craft.sailOffset,
         charge: this.craft.charge,
         speed: Math.hypot(this.craft.vx, this.craft.vy),
+        windX: this.craft.windX,
+        windY: this.craft.windY,
         flux: this.craft.lastFlux,
         heatLevel: this.craft.heatLevel,
         damageFlash: this.damageFlash

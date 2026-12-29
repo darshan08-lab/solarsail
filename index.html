@@ -21,12 +21,17 @@
     <header id="hud" class="hud hidden" aria-live="polite">
       <div class="hud-cluster hud-left">
         <div class="hud-pill">
-          <span class="hud-label">SECTOR</span>
-          <span id="hud-sector" class="hud-value">1 / 5</span>
+          <span class="hud-label">LEVEL</span>
+          <span id="hud-sector" class="hud-value">1 / 6</span>
+          <span id="hud-diff" class="diff-badge diff-easy">EASY</span>
         </div>
         <div class="hud-pill">
-          <span class="hud-label">RELAYS</span>
+          <span class="hud-label">CHECKPOINTS</span>
           <span id="hud-relays" class="hud-value hud-cyan">0 / 3</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">TIME</span>
+          <span id="hud-timer" class="hud-value hud-gold">2:00</span>
         </div>
         <div class="hud-pill">
           <span class="hud-label">HULL</span>
@@ -114,7 +119,11 @@
           <span id="hud-speed" class="mini-stat-val">0 km/s</span>
         </div>
         <div class="mini-stat">
-          <span class="hud-label">FLUX</span>
+          <span class="hud-label">WIND DIR</span>
+          <span id="hud-wind-dir" class="mini-stat-val hud-cyan">→ 0°</span>
+        </div>
+        <div class="mini-stat">
+          <span class="hud-label">WIND INT</span>
           <span id="hud-flux" class="mini-stat-val hud-gold">1.0×</span>
         </div>
       </div>

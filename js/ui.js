@@ -16,6 +16,8 @@
         touchControls: document.getElementById('touch-controls'),
 
         sector: document.getElementById('hud-sector'),
+        diff: document.getElementById('hud-diff'),
+        timer: document.getElementById('hud-timer'),
         relays: document.getElementById('hud-relays'),
         hull: document.getElementById('hud-hull'),
         score: document.getElementById('hud-score'),
@@ -31,6 +33,7 @@
         chargePct: document.getElementById('hud-charge-pct'),
         chargeBar: document.getElementById('hud-charge-bar'),
         speed: document.getElementById('hud-speed'),
+        windDir: document.getElementById('hud-wind-dir'),
         flux: document.getElementById('hud-flux'),
 
         vigHeat: document.getElementById('vignette-heat'),
@@ -241,6 +244,17 @@
 
     updateHUD(data) {
       this.el.sector.textContent = `${data.sectorId} / ${SS.SECTORS.length}`;
+      if (this.el.diff && data.difficulty) {
+        this.el.diff.textContent = data.difficulty.toUpperCase();
+        this.el.diff.className = `diff-badge diff-${data.difficulty.toLowerCase()}`;
+      }
+      if (this.el.timer) {
+        const rem = Math.max(0, Math.ceil(data.timeRemaining));
+        const m = Math.floor(rem / 60);
+        const s = rem % 60;
+        this.el.timer.textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+        this.el.timer.style.color = rem <= 20 ? '#ff5c77' : '#ffd166';
+      }
       this.el.relays.textContent = `${data.relaysLit} / ${data.relaysTotal}`;
       this.el.score.textContent = U.formatNumber(data.score);
 
@@ -284,6 +298,12 @@
       }
 
       this.el.speed.textContent = `${Math.round(data.speed * 0.25)} km/s`;
+      if (this.el.windDir) {
+        const arrows = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
+        const deg = Math.round(((Math.atan2(data.windY || 0, data.windX || 1) * 180) / Math.PI + 360) % 360);
+        const idx = Math.round(deg / 45) % 8;
+        this.el.windDir.textContent = `${arrows[idx]} ${deg}°`;
+      }
       this.el.flux.textContent = `${data.flux.toFixed(1)}×`;
 
       this.el.vigHeat.style.opacity = String(U.clamp(data.heatLevel * 0.9, 0, 0.9));
