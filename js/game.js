@@ -425,9 +425,31 @@
       craft.gravY = forces.gy;
       craft.thrustX = forces.tx;
       craft.thrustY = forces.ty;
+      craft.windX = forces.windX;
+      craft.windY = forces.windY;
+      craft.windIntensity = forces.windIntensity;
+      craft.sailCosTheta = forces.sailCosTheta;
       craft.lastFlux = forces.totalFlux;
       craft.heatLevel = forces.maxHeat;
       craft.skimming = forces.skimming;
+
+      // Spawn subtle photon deflection sparks bouncing off the sail under solar wind
+      if (craft.sailDeploy > 0.25 && forces.sailCosTheta > 0.2 && Math.random() < Math.min(0.65, forces.totalFlux * 0.28)) {
+        const sailWorldA = craft.angle + craft.sailOffset;
+        const spread = U.randRange(-32, 32) * craft.sailDeploy;
+        const px = craft.x - Math.cos(craft.angle) * 10 - Math.sin(sailWorldA) * spread;
+        const py = craft.y - Math.sin(craft.angle) * 10 + Math.cos(sailWorldA) * spread;
+        const reflectX = forces.windX * -1 + Math.cos(sailWorldA) * 0.8;
+        const reflectY = forces.windY * -1 + Math.sin(sailWorldA) * 0.8;
+        this._spawnParticle(
+          px, py,
+          craft.vx * 0.4 + reflectX * U.randRange(45, 95),
+          craft.vy * 0.4 + reflectY * U.randRange(45, 95),
+          U.randRange(0.18, 0.34),
+          U.randRange(1.4, 2.4),
+          '#ffe89a'
+        );
+      }
 
       let ax = forces.gx + forces.tx;
       let ay = forces.gy + forces.ty;

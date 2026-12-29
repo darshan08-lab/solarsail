@@ -22,6 +22,10 @@
     let totalFlux = 0;
     let maxHeat = 0;
     let skimming = false;
+    let windX = 0;
+    let windY = 0;
+    let windIntensity = 0;
+    let bestCosTheta = 0;
 
     const nx = Math.cos(sailAngle);
     const ny = Math.sin(sailAngle);
@@ -44,10 +48,14 @@
       // Radiation flux falls off gently with inverse-square (clamped for playability)
       const flux = Math.min(260, (s.flux / (dSq + 16000)) * C.SOLAR_PRESSURE_SCALE);
       totalFlux += flux / 85;
+      windX += lx * flux;
+      windY += ly * flux;
+      windIntensity += flux;
 
       // Specular reflection off sail surface (creates true tacking!)
       const dot = nx * lx + ny * ly;
       const cosTheta = Math.abs(dot);
+      if (cosTheta > bestCosTheta) bestCosTheta = cosTheta;
       const reflectSign = dot >= 0 ? 1 : -1;
 
       const area = 0.08 + sailDeploy * 0.92;
@@ -99,7 +107,14 @@
       }
     }
 
-    return { gx, gy, tx, ty, totalFlux, maxHeat, skimming };
+    const windMag = Math.hypot(windX, windY) || 1;
+    return {
+      gx, gy, tx, ty, totalFlux, maxHeat, skimming,
+      windX: windX / windMag,
+      windY: windY / windMag,
+      windIntensity,
+      sailCosTheta: bestCosTheta
+    };
   };
 
   /**

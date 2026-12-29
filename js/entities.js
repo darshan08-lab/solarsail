@@ -33,6 +33,10 @@
       this.lastFlux = 0;
       this.thrustX = 0;
       this.thrustY = 0;
+      this.windX = 1;
+      this.windY = 0;
+      this.windIntensity = 0;
+      this.sailCosTheta = 0;
       this.gravX = 0;
       this.gravY = 0;
       this.trail = [];

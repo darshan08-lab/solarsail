@@ -695,6 +695,35 @@
     }
 
     _drawThrustVector(ctx, craft) {
+      // Subtle cyan incoming solar wind indicator near the sail
+      if ((craft.windIntensity || 0) > 8) {
+        const wx = craft.windX || 0;
+        const wy = craft.windY || 0;
+        const wLen = Math.min(54, 18 + craft.lastFlux * 12);
+        const startX = craft.x - wx * (wLen + 36);
+        const startY = craft.y - wy * (wLen + 36);
+        const endX = startX + wx * wLen;
+        const endY = startY + wy * wLen;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(76, 201, 240, 0.48)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(76, 201, 240, 0.65)';
+        const wa = Math.atan2(wy, wx);
+        ctx.beginPath();
+        ctx.moveTo(endX, endY);
+        ctx.lineTo(endX - Math.cos(wa - 0.55) * 6, endY - Math.sin(wa - 0.55) * 6);
+        ctx.lineTo(endX - Math.cos(wa + 0.55) * 6, endY - Math.sin(wa + 0.55) * 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
       const mag = Math.hypot(craft.thrustX, craft.thrustY);
       if (mag < 8) return;
       const len = Math.min(82, 18 + mag * 0.24);
