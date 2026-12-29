@@ -207,6 +207,10 @@
         click();
         this.startSector(this.currentSectorId, false);
       });
+      document.getElementById('btn-clear-menu').addEventListener('click', () => {
+        click();
+        this.enterTitle();
+      });
 
       document.getElementById('btn-retry').addEventListener('click', () => {
         click();
@@ -255,7 +259,9 @@
           this.selectedSectorId = id;
           this.score = 0;
           this.startSector(id, false);
-        }
+        },
+        this.save.levelStars,
+        this.save.levelBest
       );
       this.renderer.updateCamera(-210, -25, 1, true);
     }
@@ -517,17 +523,21 @@
       }
 
       // Extreme solar wind & corona heat gradually wear down sail durability
-      if (craft.heatLevel > 0.45 && craft.sailDurability > 10) {
-        craft.sailDurability = Math.max(10, craft.sailDurability - (craft.heatLevel - 0.3) * 14 * dt);
+      if (craft.heatLevel > 0.45 && craft.sailDurability > 0) {
+        craft.sailDurability = Math.max(0, craft.sailDurability - (craft.heatLevel - 0.3) * 14 * dt);
         this.audio.playWarning();
       }
-      if (world.flares.length > 0 && craft.sailDeploy > 0.35 && craft.sailDurability > 10) {
+      if (world.flares.length > 0 && craft.sailDeploy > 0.35 && craft.sailDurability > 0) {
         for (const f of world.flares) {
           const d = Math.hypot(craft.x - f.x, craft.y - f.y);
           if (Math.abs(d - f.radius) < f.width) {
-            craft.sailDurability = Math.max(10, craft.sailDurability - 16 * craft.sailDeploy * dt);
+            craft.sailDurability = Math.max(0, craft.sailDurability - 16 * craft.sailDeploy * dt);
           }
         }
+      }
+      if (craft.sailDurability <= 0) {
+        this._gameOver('Solar sail shredded beyond repair.');
+        return;
       }
 
       // Sail durability directly scales effective solar thrust (52% to 100%)
@@ -895,7 +905,7 @@
 
       const mult = (this.world && this.world.sector.sailDamageMultiplier) || 1;
       craft.hull -= 1;
-      craft.sailDurability = Math.max(10, craft.sailDurability - Math.round(22 * mult));
+      craft.sailDurability = Math.max(0, craft.sailDurability - Math.round(22 * mult));
       craft.invulnTimer = C.INVULN_TIME;
       this.combo = 1;
       this.damageFlash = 0.85;
@@ -906,6 +916,8 @@
 
       if (craft.hull <= 0) {
         this._gameOver(reason);
+      } else if (craft.sailDurability <= 0) {
+        this._gameOver('Solar sail shredded beyond repair.');
       } else {
         this.ui.showBanner(`HULL IMPACT · ${craft.hull} LEFT`, true, 1600);
       }
@@ -924,6 +936,29 @@
       if (!this.save.completedSectors.includes(sector.id)) {
         this.save.completedSectors.push(sector.id);
       }
+
+      // Performance-based star rating (1–3 stars)
+      const orbRatio = this.orbsCollected / Math.max(1, this.world.orbs.length);
+      const timeRatio = this.sectorTime / Math.max(1, this.timeLimit);
+      let stars = 1;
+      if (orbRatio >= 0.45 || timeRatio <= 0.72) stars = 2;
+      if (orbRatio >= 0.7 && this.craft.hull >= 2 && this.craft.sailDurability >= 50) stars = 3;
+
+      this.save.levelStars = this.save.levelStars || {};
+      this.save.levelStars[sector.id] = Math.max(this.save.levelStars[sector.id] || 0, stars);
+      this.save.levelBest = this.save.levelBest || {};
+      this.save.levelBest[sector.id] = Math.max(this.save.levelBest[sector.id] || 0, Math.round(this.sectorScore));
+
+      // Achievement badges
+      this.save.achievements = this.save.achievements || [];
+      const grant = (id) => {
+        if (!this.save.achievements.includes(id)) this.save.achievements.push(id);
+      };
+      grant('first_flight');
+      if (this.skims >= 2) grant('solar_skimmer');
+      if (this.craft.sailDurability >= 90) grant('pristine_sail');
+      if (sector.id === SS.SECTORS.length) grant('heliopause_voyager');
+
       if (sector.id + 1 > this.save.unlockedSector && sector.id + 1 <= SS.SECTORS.length) {
         this.save.unlockedSector = sector.id + 1;
       }
@@ -939,9 +974,10 @@
         sectorId: sector.id,
         sectorName: sector.name,
         time: this.sectorTime,
+        relaysLit: this.world.relays.length,
+        relaysTotal: this.world.relays.length,
         orbsCollected: this.orbsCollected,
         orbsTotal: this.world.orbs.length,
-        skims: this.skims,
         score: this.score
       });
     }
@@ -957,7 +993,7 @@
       const lit = this.world.relays.filter((r) => r.active).length;
       this.ui.showGameOver({
         reason,
-        sectorId: this.currentSectorId,
+        time: this.sectorTime,
         score: this.score,
         bestScore: this.save.bestScore,
         relaysLit: lit,

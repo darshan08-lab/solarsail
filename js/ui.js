@@ -63,12 +63,12 @@
         pauseSectorName: document.getElementById('pause-sector-name'),
         clearSectorName: document.getElementById('clear-sector-name'),
         clearTime: document.getElementById('clear-time'),
+        clearRelays: document.getElementById('clear-relays'),
         clearOrbs: document.getElementById('clear-orbs'),
-        clearSkims: document.getElementById('clear-skims'),
         clearScore: document.getElementById('clear-score'),
 
         overReason: document.getElementById('gameover-reason'),
-        overSector: document.getElementById('over-sector'),
+        overTime: document.getElementById('over-time'),
         overScore: document.getElementById('over-score'),
         overBest: document.getElementById('over-best'),
         overRelays: document.getElementById('over-relays'),
@@ -114,7 +114,7 @@
       }
     }
 
-    showTitle(bestScore, unlockedSector, completedSectors, selectedSector, onSelectSector) {
+    showTitle(bestScore, unlockedSector, completedSectors, selectedSector, onSelectSector, levelStars, levelBest) {
       this.hideAllScreens();
       this.showHUD(false);
       this.el.titleBest.textContent = U.formatNumber(bestScore);
@@ -124,15 +124,20 @@
       this.el.screenTitle.classList.remove('hidden');
 
       const completedSet = new Set(completedSectors || []);
+      const starsMap = levelStars || {};
+      const bestMap = levelBest || {};
       this.el.sectorSelect.innerHTML = '';
       SS.SECTORS.forEach((sec) => {
         const locked = sec.id > unlockedSector;
         const completed = completedSet.has(sec.id);
+        const stars = starsMap[sec.id] || 0;
+        const best = bestMap[sec.id] || 0;
+        const starStr = completed ? `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}` : '';
         const diffClass = `diff-${sec.difficulty.toLowerCase()}`;
         const statusText = locked
           ? 'LOCKED'
           : completed
-            ? '✓ COMPLETED · REPLAY'
+            ? `${starStr} · BEST ${U.formatNumber(best)}`
             : sec.id === selectedSector
               ? 'READY · PLAY'
               : 'UNLOCKED · PLAY';
@@ -198,10 +203,12 @@
     showSectorClear(stats) {
       this.hideAllScreens();
       this.showHUD(false);
-      this.el.clearSectorName.textContent = `Sector ${stats.sectorId} — ${stats.sectorName}`;
+      this.el.clearSectorName.textContent = `Level ${stats.sectorId} — ${stats.sectorName}`;
       this.el.clearTime.textContent = `${stats.time.toFixed(1)}s`;
+      if (this.el.clearRelays) {
+        this.el.clearRelays.textContent = `${stats.relaysLit} / ${stats.relaysTotal}`;
+      }
       this.el.clearOrbs.textContent = `${stats.orbsCollected} / ${stats.orbsTotal}`;
-      this.el.clearSkims.textContent = `${stats.skims}`;
       this.el.clearScore.textContent = U.formatNumber(stats.score);
       this.el.screenClear.classList.remove('hidden');
     }
@@ -210,7 +217,9 @@
       this.hideAllScreens();
       this.showHUD(false);
       this.el.overReason.textContent = stats.reason;
-      this.el.overSector.textContent = `${stats.sectorId} / ${SS.SECTORS.length}`;
+      if (this.el.overTime) {
+        this.el.overTime.textContent = `${stats.time.toFixed(1)}s`;
+      }
       this.el.overScore.textContent = U.formatNumber(stats.score);
       this.el.overBest.textContent = U.formatNumber(stats.bestScore);
       this.el.overRelays.textContent = `${stats.relaysLit} / ${stats.relaysTotal}`;

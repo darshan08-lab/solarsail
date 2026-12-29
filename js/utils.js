@@ -40,7 +40,15 @@
 
   // Safe localStorage wrapper (handles private browsing or restricted file:// origins)
   U.loadSave = (key) => {
-    const fallback = { bestScore: 0, unlockedSector: 1, completedSectors: [], muted: false };
+    const fallback = {
+      bestScore: 0,
+      unlockedSector: 1,
+      completedSectors: [],
+      levelStars: {},
+      levelBest: {},
+      achievements: [],
+      muted: false
+    };
     try {
       const raw = root.localStorage.getItem(key);
       if (!raw) return fallback;
@@ -48,10 +56,16 @@
       const completed = Array.isArray(parsed.completedSectors)
         ? parsed.completedSectors.map(Number).filter((n) => n >= 1 && n <= SS.SECTORS.length)
         : [];
+      const achievements = Array.isArray(parsed.achievements)
+        ? parsed.achievements.map(String)
+        : [];
       return {
         bestScore: Number(parsed.bestScore) || 0,
         unlockedSector: U.clamp(Number(parsed.unlockedSector) || 1, 1, SS.SECTORS.length),
         completedSectors: Array.from(new Set(completed)),
+        levelStars: (parsed.levelStars && typeof parsed.levelStars === 'object') ? parsed.levelStars : {},
+        levelBest: (parsed.levelBest && typeof parsed.levelBest === 'object') ? parsed.levelBest : {},
+        achievements: Array.from(new Set(achievements)),
         muted: Boolean(parsed.muted)
       };
     } catch (_err) {
