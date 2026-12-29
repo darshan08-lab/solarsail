@@ -116,8 +116,9 @@
     const simDt = 0.055;
     const drag = Math.pow(C.BASE_DRAG, simDt / C.FIXED_DT);
 
+    const sailAngle = craft.angle + (craft.sailOffset || 0);
     for (let i = 0; i < steps; i += 1) {
-      const f = P.sampleForces(x, y, craft.angle, craft.sailDeploy, world, false);
+      const f = P.sampleForces(x, y, sailAngle, craft.sailDeploy, world, false);
       vx += (f.gx + f.tx) * simDt;
       vy += (f.gy + f.ty) * simDt;
       vx *= drag;

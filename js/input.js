@@ -36,7 +36,7 @@
         if (this.onFirstGesture) this.onFirstGesture();
         const code = e.code;
 
-        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyQ', 'KeyE'].includes(code)) {
           e.preventDefault();
         }
 
@@ -123,6 +123,13 @@
       if (this.keys.has('KeyW') || this.keys.has('ArrowUp') || this.virtual.deploy) s += 1;
       if (this.keys.has('KeyS') || this.keys.has('ArrowDown') || this.virtual.furl) s -= 1;
       return s;
+    }
+
+    getSailRotate() {
+      let r = 0;
+      if (this.keys.has('KeyQ')) r -= 1;
+      if (this.keys.has('KeyE')) r += 1;
+      return r;
     }
 
     consumeBurst() {

@@ -744,29 +744,44 @@
         ctx.fill();
       }
 
-      // Dynamic Solar Sail Wing (scales smoothly with deployment ratio)
-      const sailScaleY = 0.24 + craft.sailDeploy * 0.86;
+      // Dynamic Solar Sail Wing (rotates independently on gimbal mast & scales with deployment)
+      const sailScaleY = 0.28 + craft.sailDeploy * 0.82;
       const sailSprite = this.assets.get('sailWing');
+      const sailFlex = Math.sin(this.time * 7.5 + craft.x * 0.02) * (0.6 + Math.min(2.2, craft.lastFlux * 0.9));
+
+      ctx.save();
+      // Connecting truss boom from central fuselage to gimbal mast
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-2, 0);
+      ctx.lineTo(-10, 0);
+      ctx.stroke();
+
+      // Rotate sail independently relative to spacecraft hull
+      ctx.translate(-10, 0);
+      ctx.rotate(craft.sailOffset || 0);
+
       if (sailSprite) {
-        const sw = 44;
-        const sh = 104 * sailScaleY;
+        const sw = 54;
+        const sh = 114 * sailScaleY;
         ctx.save();
-        ctx.translate(-8, 0);
-        // Bright reflection sheen based on solar flux
+        ctx.translate(sailFlex * 0.35, 0);
         ctx.shadowColor = craft.burstTimer > 0 ? '#ffd166' : '#4cc9f0';
-        ctx.shadowBlur = 10 + Math.min(18, craft.lastFlux * 9);
+        ctx.shadowBlur = 10 + Math.min(20, craft.lastFlux * 10);
         ctx.drawImage(sailSprite, -sw * 0.5, -sh * 0.5, sw, sh);
         ctx.restore();
       } else {
         ctx.fillStyle = 'rgba(128, 255, 219, 0.82)';
         ctx.beginPath();
-        ctx.moveTo(0, -48 * sailScaleY);
+        ctx.moveTo(0, -52 * sailScaleY);
         ctx.lineTo(-14, 0);
-        ctx.lineTo(0, 48 * sailScaleY);
-        ctx.lineTo(8, 0);
+        ctx.lineTo(0, 52 * sailScaleY);
+        ctx.lineTo(10, 0);
         ctx.closePath();
         ctx.fill();
       }
+      ctx.restore();
 
       // Spacecraft Hull Sprite
       const hullSprite = this.assets.get('shipHull');
@@ -779,6 +794,18 @@
         ctx.lineTo(-16, -9);
         ctx.lineTo(-10, 0);
         ctx.lineTo(-16, 9);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // RCS maneuvering thruster puffs while rotating
+      if (Math.abs(craft.turnInput || 0) > 0.15) {
+        const side = craft.turnInput > 0 ? -1 : 1;
+        ctx.fillStyle = 'rgba(128, 255, 219, 0.78)';
+        ctx.beginPath();
+        ctx.moveTo(14, side * 9);
+        ctx.lineTo(11, side * (17 + Math.random() * 8));
+        ctx.lineTo(17, side * 9);
         ctx.closePath();
         ctx.fill();
       }

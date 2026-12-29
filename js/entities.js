@@ -15,6 +15,8 @@
       this.vx = spawn.vx;
       this.vy = spawn.vy;
       this.angle = spawn.angle;
+      this.sailOffset = 0;        // independent sail gimbal angle relative to hull (rad)
+      this.turnInput = 0;         // used for RCS maneuvering thruster VFX
       this.sailDeploy = C.SAIL_DEFAULT;
       this.radius = C.CRAFT_RADIUS;
 

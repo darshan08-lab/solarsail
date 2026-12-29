@@ -367,7 +367,15 @@
         const diff = U.angleDiff(craft.angle, targetAngle);
         turn = U.clamp(diff * 4.5, -1, 1);
       }
+      craft.turnInput = turn;
       craft.angle = U.normAngle(craft.angle + turn * C.ROTATE_SPEED * dt);
+
+      // Independent solar sail gimbal angle (-75° to +75° relative to hull)
+      const sailRot = this.input.getSailRotate();
+      if (sailRot !== 0) {
+        const maxOffset = (75 * Math.PI) / 180;
+        craft.sailOffset = U.clamp(craft.sailOffset + sailRot * 2.1 * dt, -maxOffset, maxOffset);
+      }
 
       const sailAdj = this.input.getSailAdjust();
       if (sailAdj !== 0) {
@@ -405,8 +413,9 @@
         if (f.radius > f.maxRadius) world.flares.splice(i, 1);
       }
 
-      // 3. Radiation Pressure & Gravity Physics
-      const forces = P.sampleForces(craft.x, craft.y, craft.angle, craft.sailDeploy, world, true);
+      // 3. Radiation Pressure & Gravity Physics (uses independent sail world angle)
+      const sailWorldAngle = craft.angle + craft.sailOffset;
+      const forces = P.sampleForces(craft.x, craft.y, sailWorldAngle, craft.sailDeploy, world, true);
       craft.gravX = forces.gx;
       craft.gravY = forces.gy;
       craft.thrustX = forces.tx;
