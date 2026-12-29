@@ -25,6 +25,8 @@
 
         sailPct: document.getElementById('hud-sail-pct'),
         sailBar: document.getElementById('hud-sail-bar'),
+        sailCondPct: document.getElementById('hud-sail-cond-pct'),
+        sailCondBar: document.getElementById('hud-sail-cond-bar'),
         sailAngle: document.getElementById('hud-sail-angle'),
         chargePct: document.getElementById('hud-charge-pct'),
         chargeBar: document.getElementById('hud-charge-bar'),
@@ -268,6 +270,18 @@
       const chargePct = Math.round(data.charge);
       this.el.chargePct.textContent = `${chargePct}%`;
       this.el.chargeBar.style.width = `${chargePct}%`;
+
+      if (this.el.sailCondPct && this.el.sailCondBar) {
+        const cond = Math.round(data.sailDurability);
+        this.el.sailCondPct.textContent = `${cond}%`;
+        this.el.sailCondBar.style.width = `${cond}%`;
+        this.el.sailCondBar.style.background =
+          cond < 35
+            ? 'linear-gradient(90deg, #ff5c77, #ff8fa3)'
+            : cond < 65
+              ? 'linear-gradient(90deg, #ff9f1c, #ffd166)'
+              : 'linear-gradient(90deg, #4cc9f0, #80ffdb)';
+      }
 
       this.el.speed.textContent = `${Math.round(data.speed * 0.25)} km/s`;
       this.el.flux.textContent = `${data.flux.toFixed(1)}×`;

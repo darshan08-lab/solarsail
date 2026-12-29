@@ -23,7 +23,8 @@
       this.radius = C.CRAFT_RADIUS;
 
       this.hull = C.MAX_HULL;
-      this.charge = 55; // Start with enough charge for one Solar Burst
+      this.sailDurability = 100;  // 0..100% sail membrane integrity
+      this.charge = 55;           // 0..100% spacecraft energy (Solar Burst)
       this.burstTimer = 0;
       this.invulnTimer = 0;
       this.heatLevel = 0;       // 0..1 proximity heat to star photosphere

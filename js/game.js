@@ -454,8 +454,23 @@
         );
       }
 
-      let ax = forces.gx + forces.tx;
-      let ay = forces.gy + forces.ty;
+      // Extreme solar wind & corona heat gradually wear down sail durability
+      if (craft.heatLevel > 0.45 && craft.sailDurability > 10) {
+        craft.sailDurability = Math.max(10, craft.sailDurability - (craft.heatLevel - 0.3) * 14 * dt);
+      }
+      if (world.flares.length > 0 && craft.sailDeploy > 0.35 && craft.sailDurability > 10) {
+        for (const f of world.flares) {
+          const d = Math.hypot(craft.x - f.x, craft.y - f.y);
+          if (Math.abs(d - f.radius) < f.width) {
+            craft.sailDurability = Math.max(10, craft.sailDurability - 16 * craft.sailDeploy * dt);
+          }
+        }
+      }
+
+      // Sail durability directly scales effective solar thrust (52% to 100%)
+      const sailPerf = 0.52 + 0.48 * (craft.sailDurability / 100);
+      let ax = forces.gx + forces.tx * sailPerf;
+      let ay = forces.gy + forces.ty * sailPerf;
 
       if (craft.burstTimer > 0) {
         craft.burstTimer = Math.max(0, craft.burstTimer - dt);
@@ -722,6 +737,7 @@
       if (craft.invulnTimer > 0 || this.state !== 'playing') return;
 
       craft.hull -= 1;
+      craft.sailDurability = Math.max(10, craft.sailDurability - 22);
       craft.invulnTimer = C.INVULN_TIME;
       this.combo = 1;
       this.damageFlash = 0.85;
@@ -849,6 +865,7 @@
         score: this.score,
         combo: this.combo,
         sailDeploy: this.craft.sailDeploy,
+        sailDurability: this.craft.sailDurability,
         sailOffset: this.craft.sailOffset,
         charge: this.craft.charge,
         speed: Math.hypot(this.craft.vx, this.craft.vy),
