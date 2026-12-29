@@ -77,7 +77,7 @@
       filter.frequency.value = 260;
       filter.Q.value = 1.4;
 
-      // Two soft detuned harmonic oscillators evoking deep-space solar wind
+      // Layered harmonic oscillators evoking deep-space ambient music
       const oscA = ctx.createOscillator();
       oscA.type = 'sine';
       oscA.frequency.value = 58.27; // Bb1
@@ -86,17 +86,27 @@
       oscB.type = 'triangle';
       oscB.frequency.value = 87.31; // F2
 
+      const oscC = ctx.createOscillator();
+      oscC.type = 'sine';
+      oscC.frequency.value = 174.61; // F3 shimmer
+
       const subGain = ctx.createGain();
       subGain.gain.value = 0.25;
+
+      const padGain = ctx.createGain();
+      padGain.gain.value = 0.14;
 
       oscA.connect(filter);
       oscB.connect(subGain);
       subGain.connect(filter);
+      oscC.connect(padGain);
+      padGain.connect(filter);
       filter.connect(master);
       master.connect(ctx.destination);
 
       oscA.start();
       oscB.start();
+      oscC.start();
 
       this.droneGain = master;
       this.droneFilter = filter;
