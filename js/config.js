@@ -214,19 +214,23 @@
       id: 5,
       name: 'The Heliopause Gate',
       difficulty: 'Hard',
-      subtitle: 'Master both suns and enter deep space.',
+      subtitle: 'Extreme wind bursts, scarce energy & fierce asteroid clusters.',
       worldRadius: 1520,
       spawn: { x: -940, y: 360, vx: 80, vy: -105, angle: -0.6 },
-      flareInterval: 8.5,
+      flareInterval: 6.8,
+      windShiftSpeed: 0.62,
+      windShiftAmp: 0.72,
+      startEnergy: 35,
+      sailDamageMultiplier: 1.4,
       stars: [
         {
           x: -360, y: -180, radius: 68, coronaRadius: 162, skimRadius: 220,
-          gravity: 5100000, flux: 23500000,
+          gravity: 5100000, flux: 28500000,
           coreColor: '#fff9e6', midColor: '#ffba49', outerColor: '#ff5238'
         },
         {
           x: 340, y: 180, radius: 64, coronaRadius: 155, skimRadius: 215,
-          gravity: 4900000, flux: 24500000,
+          gravity: 4900000, flux: 29500000,
           coreColor: '#f0faff', midColor: '#4cc9f0', outerColor: '#4361ee'
         }
       ],
@@ -243,10 +247,10 @@
         { x: 640, y: 680 }
       ],
       gate: { x: 1080, y: 20 },
-      asteroidCount: 28,
-      asteroidSpeed: 40,
-      asteroidMinDist: 200,
-      orbCount: 26,
+      asteroidCount: 34,
+      asteroidSpeed: 46,
+      asteroidMinDist: 195,
+      orbCount: 24,
       nebulaTint: 'rgba(130, 120, 255, 0.08)'
     },
     {

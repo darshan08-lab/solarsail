@@ -278,6 +278,9 @@
       if (typeof sector.startSailDurability === 'number') {
         this.craft.sailDurability = sector.startSailDurability;
       }
+      if (typeof sector.startEnergy === 'number') {
+        this.craft.charge = sector.startEnergy;
+      }
       this.renderer.updateCamera(this.craft.x, this.craft.y, 1, true);
 
       this.state = 'playing';
@@ -873,8 +876,9 @@
       const craft = this.craft;
       if (craft.invulnTimer > 0 || this.state !== 'playing') return;
 
+      const mult = (this.world && this.world.sector.sailDamageMultiplier) || 1;
       craft.hull -= 1;
-      craft.sailDurability = Math.max(10, craft.sailDurability - 22);
+      craft.sailDurability = Math.max(10, craft.sailDurability - Math.round(22 * mult));
       craft.invulnTimer = C.INVULN_TIME;
       this.combo = 1;
       this.damageFlash = 0.85;
