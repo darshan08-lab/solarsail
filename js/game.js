@@ -275,6 +275,9 @@
 
       this.world = E.buildSectorWorld(sector);
       this.craft = new E.Craft(sector.spawn);
+      if (typeof sector.startSailDurability === 'number') {
+        this.craft.sailDurability = sector.startSailDurability;
+      }
       this.renderer.updateCamera(this.craft.x, this.craft.y, 1, true);
 
       this.state = 'playing';
@@ -834,6 +837,11 @@
         }
       }
       for (const p of this.world.planets) {
+        if (p.orbitRadius && p.orbitSpeed) {
+          p.orbitAngle = (p.orbitAngle || 0) + p.orbitSpeed * dt;
+          p.x = Math.cos(p.orbitAngle) * p.orbitRadius;
+          p.y = Math.sin(p.orbitAngle) * p.orbitRadius;
+        }
         const d = U.dist(craft.x, craft.y, p.x, p.y);
         // Dangerous outer planetary atmosphere/radiation zone
         if (d < p.radius * 1.9 && d >= p.radius + craft.radius - 4) {

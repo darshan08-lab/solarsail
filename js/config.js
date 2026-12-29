@@ -171,23 +171,32 @@
       id: 4,
       name: 'Binary Dawn',
       difficulty: 'Medium',
-      subtitle: 'Tack across twin stars with crossing winds.',
+      subtitle: 'Unpredictable twin winds, orbiting planet & limited sail.',
       worldRadius: 1420,
       spawn: { x: -860, y: 120, vx: 75, vy: -90, angle: -0.45 },
-      flareInterval: 12.0,
+      flareInterval: 10.5,
+      windShiftSpeed: 0.48,
+      windShiftAmp: 0.65,
+      startSailDurability: 80,
       stars: [
         {
           x: -290, y: -120, radius: 66, coronaRadius: 155, skimRadius: 210,
-          gravity: 4800000, flux: 21000000,
+          gravity: 4800000, flux: 28000000,
           coreColor: '#fffdf0', midColor: '#ffd166', outerColor: '#ff7f11'
         },
         {
           x: 290, y: 130, radius: 62, coronaRadius: 150, skimRadius: 205,
-          gravity: 4600000, flux: 22500000,
+          gravity: 4600000, flux: 14500000, // weaker blue giant creates strong/weak wind zones
           coreColor: '#f0faff', midColor: '#72efdd', outerColor: '#4895ef'
         }
       ],
-      planets: [],
+      planets: [
+        {
+          x: 0, y: 460, radius: 44, gravity: 7200000,
+          ringed: true, color: '#60a5fa',
+          orbitRadius: 460, orbitSpeed: 0.22, orbitAngle: Math.PI * 0.5
+        }
+      ],
       relays: [
         { x: 0, y: -540 },
         { x: 40, y: 60 },
