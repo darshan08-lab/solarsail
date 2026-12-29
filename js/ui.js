@@ -37,15 +37,22 @@
         soundMute: document.getElementById('icon-sound-mute'),
 
         screenTitle: document.getElementById('screen-title'),
+        screenLevels: document.getElementById('screen-levels'),
         screenHow: document.getElementById('screen-how'),
+        screenSettings: document.getElementById('screen-settings'),
+        screenExit: document.getElementById('screen-exit'),
         screenPause: document.getElementById('screen-pause'),
         screenClear: document.getElementById('screen-clear'),
         screenOver: document.getElementById('screen-gameover'),
         screenVictory: document.getElementById('screen-victory'),
 
         sectorSelect: document.getElementById('sector-select'),
+        playSectorHint: document.getElementById('play-sector-hint'),
         titleBest: document.getElementById('title-best'),
         titleMute: document.getElementById('btn-title-mute'),
+
+        setAudio: document.getElementById('btn-set-audio'),
+        setTraj: document.getElementById('btn-set-traj'),
 
         pauseSectorName: document.getElementById('pause-sector-name'),
         clearSectorName: document.getElementById('clear-sector-name'),
@@ -74,7 +81,10 @@
 
     hideAllScreens() {
       this.el.screenTitle.classList.add('hidden');
+      this.el.screenLevels.classList.add('hidden');
       this.el.screenHow.classList.add('hidden');
+      this.el.screenSettings.classList.add('hidden');
+      this.el.screenExit.classList.add('hidden');
       this.el.screenPause.classList.add('hidden');
       this.el.screenClear.classList.add('hidden');
       this.el.screenOver.classList.add('hidden');
@@ -102,19 +112,49 @@
       this.hideAllScreens();
       this.showHUD(false);
       this.el.titleBest.textContent = U.formatNumber(bestScore);
+      if (this.el.playSectorHint) {
+        this.el.playSectorHint.textContent = `Sector ${selectedSector}`;
+      }
       this.el.screenTitle.classList.remove('hidden');
 
       this.el.sectorSelect.innerHTML = '';
       SS.SECTORS.forEach((sec) => {
+        const locked = sec.id > unlockedSector;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'sector-chip' + (sec.id === selectedSector ? ' selected' : '');
-        btn.textContent = `S${sec.id}`;
-        btn.title = `${sec.name}`;
-        btn.disabled = sec.id > unlockedSector;
+        btn.className = 'sector-card' + (sec.id === selectedSector ? ' selected' : '');
+        btn.disabled = locked;
+        btn.innerHTML =
+          `<span class="sector-card-num">SECTOR ${sec.id}</span>` +
+          `<span class="sector-card-name">${sec.name}</span>` +
+          `<span class="sector-card-desc">${sec.subtitle}</span>` +
+          `<span class="sector-card-status">${locked ? 'LOCKED' : sec.id === selectedSector ? 'SELECTED · LAUNCH' : 'READY'}</span>`;
         btn.addEventListener('click', () => onSelectSector(sec.id));
         this.el.sectorSelect.appendChild(btn);
       });
+    }
+
+    showLevels(visible) {
+      this.el.screenLevels.classList.toggle('hidden', !visible);
+    }
+
+    showSettings(visible) {
+      this.el.screenSettings.classList.toggle('hidden', !visible);
+    }
+
+    showExit(visible) {
+      this.el.screenExit.classList.toggle('hidden', !visible);
+    }
+
+    updateSettingsUI(muted, showPrediction) {
+      if (this.el.setAudio) {
+        this.el.setAudio.textContent = muted ? 'OFF' : 'ON';
+        this.el.setAudio.classList.toggle('off', muted);
+      }
+      if (this.el.setTraj) {
+        this.el.setTraj.textContent = showPrediction ? 'ON' : 'OFF';
+        this.el.setTraj.classList.toggle('off', !showPrediction);
+      }
     }
 
     showHow(visible) {

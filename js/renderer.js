@@ -24,8 +24,19 @@
       this.time = 0;
 
       // Multi-layer parallax starfield generated once
-      this.starfield = this._buildStarfield(210);
+      this.starfield = this._buildStarfield(220);
+      this.galaxies = this._buildGalaxies();
+      this.showPrediction = true;
       this.resize();
+    }
+
+    _buildGalaxies() {
+      return [
+        { x: 0.16, y: 0.22, rx: 95, ry: 34, angle: -0.38, hue: 'rgba(130, 170, 255, 0.16)', core: 'rgba(220, 235, 255, 0.26)' },
+        { x: 0.84, y: 0.19, rx: 72, ry: 24, angle: 0.44, hue: 'rgba(180, 130, 255, 0.14)', core: 'rgba(255, 225, 200, 0.24)' },
+        { x: 0.78, y: 0.80, rx: 110, ry: 38, angle: -0.22, hue: 'rgba(76, 201, 240, 0.11)', core: 'rgba(200, 250, 255, 0.20)' },
+        { x: 0.20, y: 0.82, rx: 62, ry: 22, angle: 0.62, hue: 'rgba(255, 190, 110, 0.10)', core: 'rgba(255, 240, 200, 0.20)' }
+      ];
     }
 
     _buildStarfield(count) {
@@ -106,7 +117,8 @@
         ctx.fillRect(0, 0, w, h);
       }
 
-      // 2. Parallax Starfield
+      // 2. Distant Galaxies & Parallax Starfield
+      this._drawGalaxies(ctx, w, h);
       this._drawStarfield(ctx, w, h);
 
       if (!world) return;
@@ -150,7 +162,7 @@
 
       // 13. Player Craft (trajectory prediction, trail, force vector, hull + sail)
       if (craft) {
-        if (state === 'playing' || state === 'paused') {
+        if (this.showPrediction && (state === 'playing' || state === 'paused')) {
           this._drawPrediction(ctx, craft);
         }
         this._drawTrail(ctx, craft);
@@ -171,6 +183,50 @@
         this._drawCompassArrows(ctx, world, craft, w, h);
         this._drawRadar(ctx, world, craft, w, h);
       }
+    }
+
+    _drawGalaxies(ctx, w, h) {
+      ctx.save();
+      for (let i = 0; i < this.galaxies.length; i += 1) {
+        const g = this.galaxies[i];
+        const gx = w * g.x - ((this.camX * 0.03) % 80);
+        const gy = h * g.y - ((this.camY * 0.03) % 60);
+
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.rotate(g.angle + Math.sin(this.time * 0.08 + i) * 0.02);
+
+        // Outer spiral disk haze
+        ctx.scale(1, g.ry / g.rx);
+        const disk = ctx.createRadialGradient(0, 0, 2, 0, 0, g.rx);
+        disk.addColorStop(0, g.core);
+        disk.addColorStop(0.28, g.hue);
+        disk.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = disk;
+        ctx.beginPath();
+        ctx.arc(0, 0, g.rx, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle luminous spiral arms
+        ctx.strokeStyle = g.core;
+        ctx.globalAlpha = 0.25;
+        ctx.lineWidth = 2.4;
+        for (let arm = 0; arm < 2; arm += 1) {
+          ctx.beginPath();
+          for (let s = 0; s < 22; s += 1) {
+            const t = s / 21;
+            const ang = arm * Math.PI + t * Math.PI * 2.1 + this.time * 0.02;
+            const rad = t * g.rx * 0.82;
+            const px = Math.cos(ang) * rad;
+            const py = Math.sin(ang) * rad;
+            if (s === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
     }
 
     _drawStarfield(ctx, w, h) {

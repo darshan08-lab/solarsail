@@ -128,26 +128,108 @@
       </div>
     </div>
 
-    <!-- Title Screen Overlay -->
+    <!-- Title Screen Overlay (Futuristic Arcade Main Menu) -->
     <section id="screen-title" class="overlay overlay-title">
-      <div class="title-card">
-        <div class="brand-badge">
-          <img src="assets/icons/favicon.svg" alt="" width="28" height="28" />
-          <span>HELIOPAUSE DRIFT</span>
+      <div class="menu-layout">
+        <div class="menu-brand">
+          <div class="brand-badge">
+            <img src="assets/icons/favicon.svg" alt="" width="24" height="24" />
+            <span>HELIOPAUSE DRIFT</span>
+          </div>
+          <h1 class="game-title">SOLAR<br />SAIL</h1>
+          <p class="game-tagline">Ride the light. Bend the orbit. Ignite the relays.</p>
+          <div class="title-meta">
+            <span>BEST SCORE: <strong id="title-best">0</strong></span>
+            <button id="btn-title-mute" class="text-btn" type="button">AUDIO: ON</button>
+          </div>
         </div>
-        <h1 class="game-title">SOLAR SAIL</h1>
-        <p class="game-tagline">Ride the light. Bend the orbit. Ignite the relays.</p>
 
-        <div class="sector-select" id="sector-select" aria-label="Select Sector"></div>
+        <nav class="arcade-menu" aria-label="Main Menu">
+          <button id="btn-play" class="menu-btn menu-btn-primary" type="button" style="--i:0">
+            <span class="menu-btn-icon">▶</span>
+            <span class="menu-btn-label">PLAY</span>
+            <span class="menu-btn-sub" id="play-sector-hint">Sector 1</span>
+          </button>
+          <button id="btn-levels" class="menu-btn" type="button" style="--i:1">
+            <span class="menu-btn-icon">◈</span>
+            <span class="menu-btn-label">LEVEL SELECTION</span>
+            <span class="menu-btn-sub">5 Sectors</span>
+          </button>
+          <button id="btn-how" class="menu-btn" type="button" style="--i:2">
+            <span class="menu-btn-icon">?</span>
+            <span class="menu-btn-label">HOW TO PLAY</span>
+            <span class="menu-btn-sub">Flight Manual</span>
+          </button>
+          <button id="btn-settings" class="menu-btn" type="button" style="--i:3">
+            <span class="menu-btn-icon">⚙</span>
+            <span class="menu-btn-label">SETTINGS</span>
+            <span class="menu-btn-sub">Audio &amp; HUD</span>
+          </button>
+          <button id="btn-exit" class="menu-btn menu-btn-danger" type="button" style="--i:4">
+            <span class="menu-btn-icon">⏻</span>
+            <span class="menu-btn-label">EXIT</span>
+            <span class="menu-btn-sub">Leave Orbit</span>
+          </button>
+        </nav>
+      </div>
+    </section>
 
+    <!-- Level Selection Modal -->
+    <section id="screen-levels" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="levels-title">
+      <div class="modal-card modal-wide">
+        <div class="status-chip chip-mint">MISSION SELECT</div>
+        <h2 id="levels-title" class="modal-title">LEVEL SELECTION</h2>
+        <p class="modal-sub">Choose an unlocked sector to launch your solar sail.</p>
+        <div class="sector-grid" id="sector-select" aria-label="Select Sector"></div>
         <div class="btn-row">
-          <button id="btn-play" class="btn btn-primary" type="button">LAUNCH SAIL</button>
-          <button id="btn-how" class="btn btn-ghost" type="button">HOW TO SAIL</button>
+          <button id="btn-levels-close" class="btn btn-ghost" type="button">BACK</button>
         </div>
+      </div>
+    </section>
 
-        <div class="title-meta">
-          <span>BEST SCORE: <strong id="title-best">0</strong></span>
-          <button id="btn-title-mute" class="text-btn" type="button">AUDIO: ON</button>
+    <!-- Settings Modal -->
+    <section id="screen-settings" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-card modal-compact">
+        <div class="status-chip chip-gold">SYSTEMS</div>
+        <h2 id="settings-title" class="modal-title">SETTINGS</h2>
+        <div class="settings-list">
+          <div class="setting-row">
+            <div>
+              <strong>Audio &amp; Solar Drone</strong>
+              <p>Sound effects and ambient wind</p>
+            </div>
+            <button id="btn-set-audio" class="toggle-btn" type="button">ON</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Trajectory Forecast</strong>
+              <p>Show dotted orbital prediction arc</p>
+            </div>
+            <button id="btn-set-traj" class="toggle-btn" type="button">ON</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Reset Saved Progress</strong>
+              <p>Clear high score and sector unlocks</p>
+            </div>
+            <button id="btn-set-reset" class="toggle-btn toggle-danger" type="button">RESET</button>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-settings-close" class="btn btn-primary" type="button">DONE</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Exit Confirmation Overlay -->
+    <section id="screen-exit" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="exit-title">
+      <div class="modal-card modal-compact">
+        <div class="status-chip chip-danger">DISENGAGE</div>
+        <h2 id="exit-title" class="modal-title">EXIT GAME?</h2>
+        <p class="modal-sub">Your best score and unlocked sectors are saved locally.</p>
+        <div class="btn-stack">
+          <button id="btn-exit-confirm" class="btn btn-primary" type="button">CONFIRM EXIT</button>
+          <button id="btn-exit-cancel" class="btn btn-ghost" type="button">RETURN TO MENU</button>
         </div>
       </div>
     </section>

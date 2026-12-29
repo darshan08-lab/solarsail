@@ -51,6 +51,7 @@
     async boot() {
       await this.assets.loadAll();
       this.ui.updateAudioState(this.audio.muted);
+      this.ui.updateSettingsUI(this.audio.muted, this.renderer.showPrediction);
       this.enterTitle();
       this.lastFrameTime = performance.now();
       this.rafId = requestAnimationFrame((ts) => this._loop(ts));
@@ -87,6 +88,14 @@
         this.score = 0;
         this.startSector(this.selectedSectorId, false);
       });
+      document.getElementById('btn-levels').addEventListener('click', () => {
+        click();
+        this.ui.showLevels(true);
+      });
+      document.getElementById('btn-levels-close').addEventListener('click', () => {
+        click();
+        this.ui.showLevels(false);
+      });
       document.getElementById('btn-how').addEventListener('click', () => {
         click();
         this.ui.showHow(true);
@@ -95,9 +104,55 @@
         click();
         this.ui.showHow(false);
       });
+      document.getElementById('btn-settings').addEventListener('click', () => {
+        click();
+        this.ui.updateSettingsUI(this.audio.muted, this.renderer.showPrediction);
+        this.ui.showSettings(true);
+      });
+      document.getElementById('btn-settings-close').addEventListener('click', () => {
+        click();
+        this.ui.showSettings(false);
+      });
+      document.getElementById('btn-set-audio').addEventListener('click', () => {
+        this.audio.unlock();
+        this.toggleMute();
+        this.ui.updateSettingsUI(this.audio.muted, this.renderer.showPrediction);
+      });
+      document.getElementById('btn-set-traj').addEventListener('click', () => {
+        click();
+        this.renderer.showPrediction = !this.renderer.showPrediction;
+        this.ui.updateSettingsUI(this.audio.muted, this.renderer.showPrediction);
+      });
+      document.getElementById('btn-set-reset').addEventListener('click', () => {
+        click();
+        this.save = { bestScore: 0, unlockedSector: 1, muted: this.audio.muted };
+        this.selectedSectorId = 1;
+        U.writeSave(C.STORAGE_KEY, this.save);
+        this.ui.showSettings(false);
+        this.enterTitle();
+      });
+      document.getElementById('btn-exit').addEventListener('click', () => {
+        click();
+        this.ui.showExit(true);
+      });
+      document.getElementById('btn-exit-cancel').addEventListener('click', () => {
+        click();
+        this.ui.showExit(false);
+      });
+      document.getElementById('btn-exit-confirm').addEventListener('click', () => {
+        click();
+        this.ui.showExit(false);
+        try {
+          window.close();
+        } catch (_err) {
+          // Browsers may block window.close() for user-opened tabs
+        }
+        this.enterTitle();
+      });
       document.getElementById('btn-title-mute').addEventListener('click', () => {
         this.audio.unlock();
         this.toggleMute();
+        this.ui.updateSettingsUI(this.audio.muted, this.renderer.showPrediction);
       });
 
       document.getElementById('btn-mute').addEventListener('click', () => {
@@ -169,7 +224,8 @@
 
     enterTitle() {
       this.state = 'title';
-      const previewSector = SS.SECTORS[0];
+      // Preview Sector 2 on the title screen so the glowing sun AND ringed planet are visible
+      const previewSector = SS.SECTORS[1] || SS.SECTORS[0];
       this.world = E.buildSectorWorld(previewSector);
       this.craft = new E.Craft(previewSector.spawn);
       this.titleOrbitAngle = 2.4;
@@ -179,9 +235,10 @@
         this.audio.unlock();
         this.audio.play('click');
         this.selectedSectorId = id;
-        this.enterTitle();
+        this.score = 0;
+        this.startSector(id, false);
       });
-      this.renderer.updateCamera(0, 0, 1, true);
+      this.renderer.updateCamera(-210, -25, 1, true);
     }
 
     startSector(sectorId, keepScore) {
@@ -277,7 +334,7 @@
       for (const a of this.world.asteroids) {
         a.angle += a.rotSpeed * dt;
       }
-      this.renderer.updateCamera(0, -18, dt, false);
+      this.renderer.updateCamera(-210, -25, dt, false);
     }
 
     _stepPlaying(dt) {
