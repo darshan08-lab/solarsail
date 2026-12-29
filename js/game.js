@@ -49,6 +49,7 @@
       this._bindUI();
       this._bindInputCallbacks();
       window.addEventListener('resize', () => this.renderer.resize());
+      window.addEventListener('orientationchange', () => setTimeout(() => this.renderer.resize(), 120));
     }
 
     async boot() {

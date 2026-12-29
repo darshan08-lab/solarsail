@@ -761,6 +761,77 @@ kbd {
   }
 }
 
+/* Portrait phone layout */
+@media (max-width: 600px) and (orientation: portrait) {
+  .hud {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .hud-pill {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  .telemetry {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    gap: 6px;
+  }
+  .gauge-card {
+    width: calc(33.3% - 4px);
+    min-width: 92px;
+    padding: 6px 8px;
+  }
+  .mini-stat {
+    min-width: 64px;
+    padding: 5px 8px;
+  }
+  .touch-controls {
+    inset: auto 10px 118px 10px;
+  }
+  .touch-btn {
+    width: 48px;
+    height: 48px;
+    font-size: 18px;
+  }
+  .touch-sm {
+    width: 42px;
+    height: 42px;
+    font-size: 18px;
+  }
+}
+
+/* Short landscape phone layout */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hud {
+    padding: 6px 12px;
+  }
+  .telemetry {
+    left: 12px;
+    bottom: 8px;
+    gap: 6px;
+  }
+  .gauge-card {
+    width: 112px;
+    padding: 5px 8px;
+  }
+  .touch-controls {
+    inset: auto 14px 66px 14px;
+  }
+  .touch-btn {
+    width: 46px;
+    height: 46px;
+  }
+  .overlay {
+    padding: 12px;
+  }
+  .title-card, .modal-card {
+    padding: 18px 20px;
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+}
+
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
