@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 160" width="64" height="160">
+  <defs>
+    <linearGradient id="membrane" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffd166" stop-opacity="0.92"/>
+      <stop offset="35%" stop-color="#fff8d6" stop-opacity="0.95"/>
+      <stop offset="70%" stop-color="#80ffdb" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#4cc9f0" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="edgeRim" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="50%" stop-color="#ffd166" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#4cc9f0" stop-opacity="0.95"/>
+    </linearGradient>
+  </defs>
+  <!-- Upper wing -->
+  <path d="M 32 76 L 12 8 Q 36 22 48 76 Z" fill="url(#membrane)" stroke="url(#edgeRim)" stroke-width="1.8"/>
+  <!-- Lower wing -->
+  <path d="M 32 84 L 12 152 Q 36 138 48 84 Z" fill="url(#membrane)" stroke="url(#edgeRim)" stroke-width="1.8"/>
+  <!-- Reflective fold seams -->
+  <line x1="30" y1="76" x2="16" y2="28" stroke="#ffffff" stroke-width="0.9" opacity="0.55"/>
+  <line x1="38" y1="76" x2="22" y2="18" stroke="#ffffff" stroke-width="0.8" opacity="0.45"/>
+  <line x1="30" y1="84" x2="16" y2="132" stroke="#ffffff" stroke-width="0.9" opacity="0.55"/>
+  <line x1="38" y1="84" x2="22" y2="142" stroke="#ffffff" stroke-width="0.8" opacity="0.45"/>
+  <!-- Carbon spars -->
+  <line x1="32" y1="78" x2="12" y2="8" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+  <line x1="32" y1="82" x2="12" y2="152" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="12" cy="8" r="2.2" fill="#80ffdb"/>
+  <circle cx="12" cy="152" r="2.2" fill="#80ffdb"/>
+</svg>

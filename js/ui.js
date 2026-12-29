@@ -1,0 +1,216 @@
+/* ==========================================================================
+   Solar Sail — UI & HUD Manager
+   ========================================================================== */
+(function (root) {
+  'use strict';
+
+  const SS = (root.SolarSail = root.SolarSail || {});
+  const U = SS.Utils;
+
+  class UIManager {
+    constructor() {
+      this.el = {
+        hud: document.getElementById('hud'),
+        telemetry: document.getElementById('telemetry'),
+        controlHint: document.getElementById('control-hint'),
+        touchControls: document.getElementById('touch-controls'),
+
+        sector: document.getElementById('hud-sector'),
+        relays: document.getElementById('hud-relays'),
+        hull: document.getElementById('hud-hull'),
+        score: document.getElementById('hud-score'),
+        comboWrap: document.getElementById('hud-combo-wrap'),
+        combo: document.getElementById('hud-combo'),
+        banner: document.getElementById('hud-banner'),
+
+        sailPct: document.getElementById('hud-sail-pct'),
+        sailBar: document.getElementById('hud-sail-bar'),
+        chargePct: document.getElementById('hud-charge-pct'),
+        chargeBar: document.getElementById('hud-charge-bar'),
+        speed: document.getElementById('hud-speed'),
+        flux: document.getElementById('hud-flux'),
+
+        vigHeat: document.getElementById('vignette-heat'),
+        vigDamage: document.getElementById('vignette-damage'),
+
+        soundWave: document.getElementById('icon-sound-wave'),
+        soundMute: document.getElementById('icon-sound-mute'),
+
+        screenTitle: document.getElementById('screen-title'),
+        screenHow: document.getElementById('screen-how'),
+        screenPause: document.getElementById('screen-pause'),
+        screenClear: document.getElementById('screen-clear'),
+        screenOver: document.getElementById('screen-gameover'),
+        screenVictory: document.getElementById('screen-victory'),
+
+        sectorSelect: document.getElementById('sector-select'),
+        titleBest: document.getElementById('title-best'),
+        titleMute: document.getElementById('btn-title-mute'),
+
+        pauseSectorName: document.getElementById('pause-sector-name'),
+        clearSectorName: document.getElementById('clear-sector-name'),
+        clearTime: document.getElementById('clear-time'),
+        clearOrbs: document.getElementById('clear-orbs'),
+        clearSkims: document.getElementById('clear-skims'),
+        clearScore: document.getElementById('clear-score'),
+
+        overReason: document.getElementById('gameover-reason'),
+        overSector: document.getElementById('over-sector'),
+        overScore: document.getElementById('over-score'),
+        overBest: document.getElementById('over-best'),
+        overRelays: document.getElementById('over-relays'),
+
+        winScore: document.getElementById('win-score'),
+        winBest: document.getElementById('win-best')
+      };
+
+      this.bannerTimer = null;
+      this.hintTimer = null;
+
+      // Enable touch controls on touch-capable screens
+      const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+      this.isTouch = isTouch;
+    }
+
+    hideAllScreens() {
+      this.el.screenTitle.classList.add('hidden');
+      this.el.screenHow.classList.add('hidden');
+      this.el.screenPause.classList.add('hidden');
+      this.el.screenClear.classList.add('hidden');
+      this.el.screenOver.classList.add('hidden');
+      this.el.screenVictory.classList.add('hidden');
+    }
+
+    showHUD(visible) {
+      this.el.hud.classList.toggle('hidden', !visible);
+      this.el.telemetry.classList.toggle('hidden', !visible);
+      if (this.isTouch) {
+        this.el.touchControls.classList.toggle('hidden', !visible);
+      }
+      if (visible) {
+        this.el.controlHint.classList.remove('hidden', 'fade');
+        clearTimeout(this.hintTimer);
+        this.hintTimer = setTimeout(() => {
+          this.el.controlHint.classList.add('fade');
+        }, 7000);
+      } else {
+        this.el.controlHint.classList.add('hidden');
+      }
+    }
+
+    showTitle(bestScore, unlockedSector, selectedSector, onSelectSector) {
+      this.hideAllScreens();
+      this.showHUD(false);
+      this.el.titleBest.textContent = U.formatNumber(bestScore);
+      this.el.screenTitle.classList.remove('hidden');
+
+      this.el.sectorSelect.innerHTML = '';
+      SS.SECTORS.forEach((sec) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sector-chip' + (sec.id === selectedSector ? ' selected' : '');
+        btn.textContent = `S${sec.id}`;
+        btn.title = `${sec.name}`;
+        btn.disabled = sec.id > unlockedSector;
+        btn.addEventListener('click', () => onSelectSector(sec.id));
+        this.el.sectorSelect.appendChild(btn);
+      });
+    }
+
+    showHow(visible) {
+      this.el.screenHow.classList.toggle('hidden', !visible);
+    }
+
+    showPause(sector) {
+      this.el.pauseSectorName.textContent = `Sector ${sector.id} — ${sector.name}`;
+      this.el.screenPause.classList.remove('hidden');
+    }
+
+    hidePause() {
+      this.el.screenPause.classList.add('hidden');
+    }
+
+    showSectorClear(stats) {
+      this.hideAllScreens();
+      this.showHUD(false);
+      this.el.clearSectorName.textContent = `Sector ${stats.sectorId} — ${stats.sectorName}`;
+      this.el.clearTime.textContent = `${stats.time.toFixed(1)}s`;
+      this.el.clearOrbs.textContent = `${stats.orbsCollected} / ${stats.orbsTotal}`;
+      this.el.clearSkims.textContent = `${stats.skims}`;
+      this.el.clearScore.textContent = U.formatNumber(stats.score);
+      this.el.screenClear.classList.remove('hidden');
+    }
+
+    showGameOver(stats) {
+      this.hideAllScreens();
+      this.showHUD(false);
+      this.el.overReason.textContent = stats.reason;
+      this.el.overSector.textContent = `${stats.sectorId} / ${SS.SECTORS.length}`;
+      this.el.overScore.textContent = U.formatNumber(stats.score);
+      this.el.overBest.textContent = U.formatNumber(stats.bestScore);
+      this.el.overRelays.textContent = `${stats.relaysLit} / ${stats.relaysTotal}`;
+      this.el.screenOver.classList.remove('hidden');
+    }
+
+    showVictory(score, bestScore) {
+      this.hideAllScreens();
+      this.showHUD(false);
+      this.el.winScore.textContent = U.formatNumber(score);
+      this.el.winBest.textContent = U.formatNumber(bestScore);
+      this.el.screenVictory.classList.remove('hidden');
+    }
+
+    updateAudioState(muted) {
+      this.el.soundWave.classList.toggle('hidden', muted);
+      this.el.soundMute.classList.toggle('hidden', !muted);
+      this.el.titleMute.textContent = muted ? 'AUDIO: OFF' : 'AUDIO: ON';
+    }
+
+    showBanner(text, isWarn, durationMs) {
+      const b = this.el.banner;
+      b.textContent = text;
+      b.classList.toggle('warn', Boolean(isWarn));
+      b.classList.remove('hidden');
+      clearTimeout(this.bannerTimer);
+      this.bannerTimer = setTimeout(() => {
+        b.classList.add('hidden');
+      }, durationMs || 2400);
+    }
+
+    updateHUD(data) {
+      this.el.sector.textContent = `${data.sectorId} / ${SS.SECTORS.length}`;
+      this.el.relays.textContent = `${data.relaysLit} / ${data.relaysTotal}`;
+      this.el.score.textContent = U.formatNumber(data.score);
+
+      if (data.combo > 1) {
+        this.el.comboWrap.classList.remove('hidden');
+        this.el.combo.textContent = `×${data.combo}`;
+      } else {
+        this.el.comboWrap.classList.add('hidden');
+      }
+
+      const pips = this.el.hull.children;
+      const isCrit = data.hull === 1;
+      for (let i = 0; i < pips.length; i += 1) {
+        pips[i].classList.toggle('active', i < data.hull);
+        pips[i].classList.toggle('critical', isCrit);
+      }
+
+      const sailPct = Math.round(data.sailDeploy * 100);
+      this.el.sailPct.textContent = `${sailPct}%`;
+      this.el.sailBar.style.width = `${sailPct}%`;
+
+      const chargePct = Math.round(data.charge);
+      this.el.chargePct.textContent = `${chargePct}%`;
+      this.el.chargeBar.style.width = `${chargePct}%`;
+
+      this.el.speed.textContent = `${Math.round(data.speed * 0.25)} km/s`;
+      this.el.flux.textContent = `${data.flux.toFixed(1)}×`;
+
+      this.el.vigHeat.style.opacity = String(U.clamp(data.heatLevel * 0.9, 0, 0.9));
+      this.el.vigDamage.style.opacity = String(U.clamp(data.damageFlash, 0, 0.95));
+    }
+  }
+
+  SS.UIManager = UIManager;
+})(window);

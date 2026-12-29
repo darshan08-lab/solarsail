@@ -1,0 +1,755 @@
+/* ==========================================================================
+   Solar Sail — Main Game Engine & Loop
+   ========================================================================== */
+(function (root) {
+  'use strict';
+
+  const SS = (root.SolarSail = root.SolarSail || {});
+  const C = SS.CONFIG;
+  const U = SS.Utils;
+  const E = SS.Entities;
+  const P = SS.Physics;
+
+  class GameEngine {
+    constructor() {
+      this.canvas = document.getElementById('game-canvas');
+      this.assets = new SS.AssetLoader();
+      this.ui = new SS.UIManager();
+      this.save = U.loadSave(C.STORAGE_KEY);
+      this.audio = new SS.AudioEngine(this.save.muted);
+      this.input = new SS.InputController(this.canvas);
+      this.renderer = new SS.Renderer(this.canvas, this.assets);
+
+      // Game State: 'title' | 'playing' | 'paused' | 'clear' | 'gameover' | 'victory'
+      this.state = 'title';
+      this.selectedSectorId = 1;
+      this.currentSectorId = 1;
+
+      this.world = null;
+      this.craft = null;
+
+      this.score = 0;
+      this.sectorScore = 0;
+      this.combo = 1;
+      this.comboTimer = 0;
+      this.sectorTime = 0;
+      this.orbsCollected = 0;
+      this.skims = 0;
+      this.damageFlash = 0;
+      this.hitstopTimer = 0;
+      this.lastFrameTime = 0;
+      this.accumulator = 0;
+      this.trailTick = 0;
+      this.rafId = 0;
+      this.titleOrbitAngle = 0;
+
+      this._bindUI();
+      this._bindInputCallbacks();
+      window.addEventListener('resize', () => this.renderer.resize());
+    }
+
+    async boot() {
+      await this.assets.loadAll();
+      this.ui.updateAudioState(this.audio.muted);
+      this.enterTitle();
+      this.lastFrameTime = performance.now();
+      this.rafId = requestAnimationFrame((ts) => this._loop(ts));
+    }
+
+    _bindInputCallbacks() {
+      this.input.onFirstGesture = () => this.audio.unlock();
+      this.input.onPauseToggle = () => {
+        if (this.state === 'playing') this.pause();
+        else if (this.state === 'paused') this.resume();
+      };
+      this.input.onRestart = () => {
+        if (this.state === 'playing' || this.state === 'paused' || this.state === 'gameover') {
+          this.startSector(this.currentSectorId, false);
+        }
+      };
+      this.input.onMuteToggle = () => this.toggleMute();
+
+      this.input.bindTouchButton(document.getElementById('touch-left'), 'left', false);
+      this.input.bindTouchButton(document.getElementById('touch-right'), 'right', false);
+      this.input.bindTouchButton(document.getElementById('touch-furl'), 'furl', false);
+      this.input.bindTouchButton(document.getElementById('touch-deploy'), 'deploy', false);
+      this.input.bindTouchButton(document.getElementById('touch-burst'), null, true);
+    }
+
+    _bindUI() {
+      const click = () => {
+        this.audio.unlock();
+        this.audio.play('click');
+      };
+
+      document.getElementById('btn-play').addEventListener('click', () => {
+        click();
+        this.score = 0;
+        this.startSector(this.selectedSectorId, false);
+      });
+      document.getElementById('btn-how').addEventListener('click', () => {
+        click();
+        this.ui.showHow(true);
+      });
+      document.getElementById('btn-how-close').addEventListener('click', () => {
+        click();
+        this.ui.showHow(false);
+      });
+      document.getElementById('btn-title-mute').addEventListener('click', () => {
+        this.audio.unlock();
+        this.toggleMute();
+      });
+
+      document.getElementById('btn-mute').addEventListener('click', () => {
+        this.audio.unlock();
+        this.toggleMute();
+      });
+      document.getElementById('btn-restart').addEventListener('click', () => {
+        click();
+        this.startSector(this.currentSectorId, false);
+      });
+      document.getElementById('btn-pause').addEventListener('click', () => {
+        click();
+        this.pause();
+      });
+
+      document.getElementById('btn-resume').addEventListener('click', () => {
+        click();
+        this.resume();
+      });
+      document.getElementById('btn-pause-restart').addEventListener('click', () => {
+        click();
+        this.startSector(this.currentSectorId, false);
+      });
+      document.getElementById('btn-pause-menu').addEventListener('click', () => {
+        click();
+        this.enterTitle();
+      });
+
+      document.getElementById('btn-next-sector').addEventListener('click', () => {
+        click();
+        const nextId = this.currentSectorId + 1;
+        if (nextId <= SS.SECTORS.length) {
+          this.startSector(nextId, true);
+        } else {
+          this.enterVictory();
+        }
+      });
+      document.getElementById('btn-clear-replay').addEventListener('click', () => {
+        click();
+        this.startSector(this.currentSectorId, false);
+      });
+
+      document.getElementById('btn-retry').addEventListener('click', () => {
+        click();
+        this.startSector(this.currentSectorId, false);
+      });
+      document.getElementById('btn-over-menu').addEventListener('click', () => {
+        click();
+        this.enterTitle();
+      });
+
+      document.getElementById('btn-play-again').addEventListener('click', () => {
+        click();
+        this.score = 0;
+        this.startSector(1, false);
+      });
+      document.getElementById('btn-win-menu').addEventListener('click', () => {
+        click();
+        this.enterTitle();
+      });
+    }
+
+    toggleMute() {
+      const muted = this.audio.toggleMute();
+      this.save.muted = muted;
+      U.writeSave(C.STORAGE_KEY, this.save);
+      this.ui.updateAudioState(muted);
+    }
+
+    enterTitle() {
+      this.state = 'title';
+      const previewSector = SS.SECTORS[0];
+      this.world = E.buildSectorWorld(previewSector);
+      this.craft = new E.Craft(previewSector.spawn);
+      this.titleOrbitAngle = 2.4;
+      this.damageFlash = 0;
+      this.audio.updateDrone(false, 0, 0);
+      this.ui.showTitle(this.save.bestScore, this.save.unlockedSector, this.selectedSectorId, (id) => {
+        this.audio.unlock();
+        this.audio.play('click');
+        this.selectedSectorId = id;
+        this.enterTitle();
+      });
+      this.renderer.updateCamera(0, 0, 1, true);
+    }
+
+    startSector(sectorId, keepScore) {
+      const sector = SS.SECTORS.find((s) => s.id === sectorId) || SS.SECTORS[0];
+      this.currentSectorId = sector.id;
+      this.selectedSectorId = sector.id;
+
+      if (!keepScore) {
+        this.score = 0;
+      }
+      this.sectorScore = 0;
+      this.combo = 1;
+      this.comboTimer = 0;
+      this.sectorTime = 0;
+      this.orbsCollected = 0;
+      this.skims = 0;
+      this.damageFlash = 0;
+      this.hitstopTimer = 0;
+      this.input.consumeBurst();
+
+      this.world = E.buildSectorWorld(sector);
+      this.craft = new E.Craft(sector.spawn);
+      this.renderer.updateCamera(this.craft.x, this.craft.y, 1, true);
+
+      this.state = 'playing';
+      this.ui.hideAllScreens();
+      this.ui.showHUD(true);
+      this.ui.showBanner(`SECTOR ${sector.id} · ${sector.name}`, false, 2800);
+    }
+
+    pause() {
+      if (this.state !== 'playing') return;
+      this.state = 'paused';
+      this.audio.updateDrone(false, 0, 0);
+      this.ui.showPause(this.world.sector);
+    }
+
+    resume() {
+      if (this.state !== 'paused') return;
+      this.state = 'playing';
+      this.lastFrameTime = performance.now();
+      this.ui.hidePause();
+    }
+
+    enterVictory() {
+      this.state = 'victory';
+      this.audio.updateDrone(false, 0, 0);
+      if (this.score > this.save.bestScore) {
+        this.save.bestScore = Math.round(this.score);
+        U.writeSave(C.STORAGE_KEY, this.save);
+      }
+      this.ui.showVictory(this.score, this.save.bestScore);
+    }
+
+    _loop(ts) {
+      const rawDt = (ts - this.lastFrameTime) / 1000;
+      this.lastFrameTime = ts;
+      const dt = Math.min(C.MAX_FRAME_DT, Math.max(0, rawDt));
+
+      if (this.state === 'title') {
+        this._updateTitle(dt);
+      } else if (this.state === 'playing') {
+        if (this.hitstopTimer > 0) {
+          this.hitstopTimer -= dt;
+        } else {
+          this.accumulator += dt;
+          while (this.accumulator >= C.FIXED_DT) {
+            this._stepPlaying(C.FIXED_DT);
+            this.accumulator -= C.FIXED_DT;
+          }
+        }
+        this._syncHUD();
+      }
+
+      this.renderer.render(this.world, this.craft, this.state);
+      this.rafId = requestAnimationFrame((next) => this._loop(next));
+    }
+
+    _updateTitle(dt) {
+      this._updateMotes(dt);
+      this.titleOrbitAngle += dt * 0.34;
+      const r = 340;
+      this.craft.x = Math.cos(this.titleOrbitAngle) * r;
+      this.craft.y = Math.sin(this.titleOrbitAngle) * r * 0.72;
+      this.craft.angle = this.titleOrbitAngle + Math.PI * 0.56;
+      this.craft.sailDeploy = 0.8 + Math.sin(this.titleOrbitAngle * 2) * 0.14;
+      this.craft.lastFlux = 1.4;
+      this.trailTick += dt;
+      if (this.trailTick > 0.04) {
+        this.trailTick = 0;
+        this.craft.pushTrail();
+      }
+      for (const a of this.world.asteroids) {
+        a.angle += a.rotSpeed * dt;
+      }
+      this.renderer.updateCamera(0, -18, dt, false);
+    }
+
+    _stepPlaying(dt) {
+      const world = this.world;
+      const craft = this.craft;
+      this.sectorTime += dt;
+
+      // Combo decay
+      if (this.combo > 1) {
+        this.comboTimer -= dt;
+        if (this.comboTimer <= 0) this.combo = 1;
+      }
+
+      if (this.damageFlash > 0) {
+        this.damageFlash = Math.max(0, this.damageFlash - dt * 2.2);
+      }
+
+      // 1. Controls: Sail rotation & deployment
+      let turn = this.input.getTurn();
+      if (turn === 0 && this.input.pointer.active) {
+        const worldPtrX = this.input.pointer.screenX - this.renderer.width * 0.5 + this.renderer.camX;
+        const worldPtrY = this.input.pointer.screenY - this.renderer.height * 0.5 + this.renderer.camY;
+        const targetAngle = Math.atan2(worldPtrY - craft.y, worldPtrX - craft.x);
+        const diff = U.angleDiff(craft.angle, targetAngle);
+        turn = U.clamp(diff * 4.5, -1, 1);
+      }
+      craft.angle = U.normAngle(craft.angle + turn * C.ROTATE_SPEED * dt);
+
+      const sailAdj = this.input.getSailAdjust();
+      if (sailAdj !== 0) {
+        craft.sailDeploy = U.clamp(craft.sailDeploy + sailAdj * C.SAIL_ADJUST_SPEED * dt, C.SAIL_MIN, C.SAIL_MAX);
+      }
+
+      // Solar Burst activation
+      if (this.input.consumeBurst() && craft.charge >= C.BURST_COST && craft.burstTimer <= 0) {
+        craft.charge -= C.BURST_COST;
+        craft.burstTimer = C.BURST_DURATION;
+        this.audio.play('boost');
+        this.renderer.addShake(5);
+        this._spawnBurst(craft.x, craft.y, 18, C.COLORS.gold, 220);
+      }
+
+      // 2. Solar Flare scheduler (Sectors 3–5)
+      if (world.sector.flareInterval > 0) {
+        world.flareTimer -= dt;
+        world.flareWarning = world.flareTimer < 2.2 ? U.clamp(1 - world.flareTimer / 2.2, 0, 1) : 0;
+        if (world.flareTimer <= 0) {
+          world.flareTimer = world.sector.flareInterval;
+          world.flareWarning = 0;
+          const star = world.stars[U.randInt(0, world.stars.length - 1)];
+          world.flares.push(new E.SolarFlare(star));
+          this.ui.showBanner('SOLAR FLARE INCOMING', true, 2000);
+          this.renderer.addShake(6);
+          this.audio.play('boost');
+        }
+      }
+
+      // Update active flare rings
+      for (let i = world.flares.length - 1; i >= 0; i -= 1) {
+        const f = world.flares[i];
+        f.radius += f.speed * dt;
+        if (f.radius > f.maxRadius) world.flares.splice(i, 1);
+      }
+
+      // 3. Radiation Pressure & Gravity Physics
+      const forces = P.sampleForces(craft.x, craft.y, craft.angle, craft.sailDeploy, world, true);
+      craft.gravX = forces.gx;
+      craft.gravY = forces.gy;
+      craft.thrustX = forces.tx;
+      craft.thrustY = forces.ty;
+      craft.lastFlux = forces.totalFlux;
+      craft.heatLevel = forces.maxHeat;
+      craft.skimming = forces.skimming;
+
+      let ax = forces.gx + forces.tx;
+      let ay = forces.gy + forces.ty;
+
+      if (craft.burstTimer > 0) {
+        craft.burstTimer = Math.max(0, craft.burstTimer - dt);
+        ax += Math.cos(craft.angle) * C.BURST_ACCEL;
+        ay += Math.sin(craft.angle) * C.BURST_ACCEL;
+        craft.thrustX += Math.cos(craft.angle) * C.BURST_ACCEL * 0.5;
+        craft.thrustY += Math.sin(craft.angle) * C.BURST_ACCEL * 0.5;
+        if (Math.random() < 0.7) {
+          this._spawnParticle(
+            craft.x - Math.cos(craft.angle) * 14,
+            craft.y - Math.sin(craft.angle) * 14,
+            -Math.cos(craft.angle) * U.randRange(60, 150) + U.randRange(-35, 35),
+            -Math.sin(craft.angle) * U.randRange(60, 150) + U.randRange(-35, 35),
+            0.35, 3.8, C.COLORS.gold
+          );
+        }
+      }
+
+      craft.vx += ax * dt;
+      craft.vy += ay * dt;
+      craft.vx *= C.BASE_DRAG;
+      craft.vy *= C.BASE_DRAG;
+
+      const speed = Math.hypot(craft.vx, craft.vy);
+      if (speed > C.MAX_SPEED) {
+        craft.vx = (craft.vx / speed) * C.MAX_SPEED;
+        craft.vy = (craft.vy / speed) * C.MAX_SPEED;
+      }
+
+      craft.x += craft.vx * dt;
+      craft.y += craft.vy * dt;
+
+      // Soft outer Heliopause magnetic bounce boundary
+      const dOrigin = Math.hypot(craft.x, craft.y);
+      const maxR = world.sector.worldRadius - craft.radius;
+      if (dOrigin > maxR) {
+        const nx = craft.x / dOrigin;
+        const ny = craft.y / dOrigin;
+        craft.x = nx * maxR;
+        craft.y = ny * maxR;
+        const outDot = craft.vx * nx + craft.vy * ny;
+        if (outDot > 0) {
+          craft.vx -= nx * outDot * 1.65;
+          craft.vy -= ny * outDot * 1.65;
+          this._spawnBurst(craft.x, craft.y, 6, C.COLORS.cyan, 90);
+        }
+      }
+
+      // Passive solar trickle & perihelion corona skim reward
+      craft.charge = Math.min(100, craft.charge + (C.PASSIVE_CHARGE_RATE + craft.lastFlux * 1.4) * dt);
+      if (craft.skimCooldown > 0) craft.skimCooldown -= dt;
+      if (craft.skimming) {
+        craft.charge = Math.min(100, craft.charge + C.SKIM_CHARGE_RATE * dt);
+        if (craft.skimCooldown <= 0 && speed > 105) {
+          craft.skimCooldown = 2.6;
+          this.skims += 1;
+          this._addScore(C.SCORE_SKIM, craft.x, craft.y - 24, 'CORONA SKIM +', C.COLORS.gold);
+          this.audio.play('collect');
+        }
+      }
+
+      if (craft.invulnTimer > 0) craft.invulnTimer = Math.max(0, craft.invulnTimer - dt);
+
+      // Trail & forecast
+      this.trailTick += dt;
+      if (this.trailTick >= 0.028) {
+        this.trailTick = 0;
+        craft.pushTrail();
+      }
+      P.computePrediction(craft, world, 24);
+
+      // 4. World updates & collisions
+      this._updateMotes(dt);
+      this._updateAsteroids(dt);
+      this._updateOrbs();
+      this._updateRelaysAndGate(dt);
+      this._updateStarAndPlanetCollisions();
+      this._updateParticles(dt);
+
+      // Camera looks gently ahead along velocity vector
+      this.renderer.updateCamera(
+        craft.x + craft.vx * C.CAMERA_LOOKAHEAD,
+        craft.y + craft.vy * C.CAMERA_LOOKAHEAD,
+        dt,
+        false
+      );
+
+      // Dynamic solar wind audio drone
+      this.audio.updateDrone(true, U.clamp(craft.lastFlux * 0.45, 0, 1.4), U.clamp(speed / C.MAX_SPEED, 0, 1));
+    }
+
+    _updateMotes(dt) {
+      const world = this.world;
+      for (const m of world.motes) {
+        m.dist += m.speed * dt;
+        if (m.dist > world.sector.worldRadius) {
+          const star = world.stars[m.starIndex];
+          m.dist = star.radius + 25;
+          m.angle = Math.random() * Math.PI * 2;
+        }
+      }
+    }
+
+    _updateAsteroids(dt) {
+      const world = this.world;
+      const craft = this.craft;
+      const maxR = world.sector.worldRadius - 50;
+
+      for (const a of world.asteroids) {
+        a.x += a.vx * dt;
+        a.y += a.vy * dt;
+        a.angle += a.rotSpeed * dt;
+
+        // Wrap gently around outer sector rim
+        const d = Math.hypot(a.x, a.y);
+        if (d > maxR) {
+          const nx = a.x / d;
+          const ny = a.y / d;
+          a.x = nx * maxR;
+          a.y = ny * maxR;
+          const outDot = a.vx * nx + a.vy * ny;
+          if (outDot > 0) {
+            a.vx -= nx * outDot * 2;
+            a.vy -= ny * outDot * 2;
+          }
+        }
+
+        // Player collision
+        const hitDist = a.radius + craft.radius - 5;
+        if (U.distSq(craft.x, craft.y, a.x, a.y) < hitDist * hitDist) {
+          const dx = craft.x - a.x;
+          const dy = craft.y - a.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const nx = dx / dist;
+          const ny = dy / dist;
+
+          // Separate & bounce
+          craft.x = a.x + nx * (hitDist + 4);
+          craft.y = a.y + ny * (hitDist + 4);
+          craft.vx = nx * 190 + craft.vx * 0.2;
+          craft.vy = ny * 190 + craft.vy * 0.2;
+
+          if (craft.burstTimer > 0) {
+            // Burst deflects asteroids cleanly!
+            a.vx -= nx * 120;
+            a.vy -= ny * 120;
+            this._spawnBurst(a.x + nx * a.radius, a.y + ny * a.radius, 12, C.COLORS.gold, 180);
+            this.renderer.addShake(4);
+          } else {
+            this._damageCraft('Shattered on an asteroid cluster.');
+          }
+        }
+      }
+    }
+
+    _updateOrbs() {
+      const craft = this.craft;
+      for (const o of this.world.orbs) {
+        if (o.collected) continue;
+        const pickupR = craft.radius + o.radius + 14;
+        if (U.distSq(craft.x, craft.y, o.x, o.y) < pickupR * pickupR) {
+          o.collected = true;
+          this.orbsCollected += 1;
+          craft.charge = Math.min(100, craft.charge + 24);
+          this._bumpCombo();
+          this._addScore(C.SCORE_ORB, o.x, o.y - 14, '+', C.COLORS.gold);
+          this._spawnBurst(o.x, o.y, 12, C.COLORS.gold, 145);
+          this.audio.play('collect');
+        }
+      }
+    }
+
+    _updateRelaysAndGate(dt) {
+      const world = this.world;
+      const craft = this.craft;
+      let litCount = 0;
+
+      for (const r of world.relays) {
+        if (r.active) {
+          litCount += 1;
+          continue;
+        }
+        const d = U.dist(craft.x, craft.y, r.x, r.y);
+        if (d < r.captureRadius) {
+          r.progress = Math.min(1, r.progress + C.RELAY_CHARGE_RATE * dt);
+          if (Math.random() < 0.45) {
+            this._spawnParticle(
+              r.x + U.randRange(-28, 28),
+              r.y + U.randRange(-28, 28),
+              (craft.x - r.x) * 0.8,
+              (craft.y - r.y) * 0.8,
+              0.38, 2.8, C.COLORS.mint
+            );
+          }
+          if (r.progress >= 1) {
+            r.active = true;
+            litCount += 1;
+            craft.charge = Math.min(100, craft.charge + 35);
+            this._bumpCombo();
+            this._addScore(C.SCORE_RELAY, r.x, r.y - 36, 'RELAY LIT +', C.COLORS.mint);
+            this._spawnBurst(r.x, r.y, 26, C.COLORS.mint, 210);
+            this.renderer.addShake(6);
+            this.audio.play('relay');
+          }
+        } else if (r.progress > 0) {
+          r.progress = Math.max(0, r.progress - dt * 0.22);
+        }
+      }
+
+      if (!world.gate.open && litCount === world.relays.length) {
+        world.gate.open = true;
+        this.ui.showBanner('WARP GATE OPEN — HEAD TO THE EXIT', false, 3200);
+        this.renderer.addShake(7);
+        this.audio.play('relay');
+      }
+
+      if (world.gate.open) {
+        const dGate = U.dist(craft.x, craft.y, world.gate.x, world.gate.y);
+        if (dGate < world.gate.radius + craft.radius * 0.6) {
+          this._completeSector();
+        }
+      }
+    }
+
+    _updateStarAndPlanetCollisions() {
+      const craft = this.craft;
+      for (const s of this.world.stars) {
+        const d = U.dist(craft.x, craft.y, s.x, s.y);
+        if (d < s.radius + craft.radius - 2) {
+          const nx = (craft.x - s.x) / (d || 1);
+          const ny = (craft.y - s.y) / (d || 1);
+          craft.x = s.x + nx * (s.radius + craft.radius + 12);
+          craft.y = s.y + ny * (s.radius + craft.radius + 12);
+          craft.vx = nx * 260;
+          craft.vy = ny * 260;
+          this._damageCraft('Consumed by the solar photosphere.');
+        }
+      }
+      for (const p of this.world.planets) {
+        const d = U.dist(craft.x, craft.y, p.x, p.y);
+        if (d < p.radius + craft.radius - 4) {
+          const nx = (craft.x - p.x) / (d || 1);
+          const ny = (craft.y - p.y) / (d || 1);
+          craft.x = p.x + nx * (p.radius + craft.radius + 8);
+          craft.y = p.y + ny * (p.radius + craft.radius + 8);
+          craft.vx = nx * 210;
+          craft.vy = ny * 210;
+          this._damageCraft('Pulled into planetary atmosphere.');
+        }
+      }
+    }
+
+    _damageCraft(reason) {
+      const craft = this.craft;
+      if (craft.invulnTimer > 0 || this.state !== 'playing') return;
+
+      craft.hull -= 1;
+      craft.invulnTimer = C.INVULN_TIME;
+      this.combo = 1;
+      this.damageFlash = 0.85;
+      this.hitstopTimer = 0.06;
+      this.renderer.addShake(11);
+      this._spawnBurst(craft.x, craft.y, 20, C.COLORS.danger, 220);
+      this.audio.play('hit');
+
+      if (craft.hull <= 0) {
+        this._gameOver(reason);
+      } else {
+        this.ui.showBanner(`HULL IMPACT · ${craft.hull} LEFT`, true, 1600);
+      }
+    }
+
+    _completeSector() {
+      const sector = this.world.sector;
+      this.score += C.SCORE_SECTOR_BONUS;
+      this.sectorScore += C.SCORE_SECTOR_BONUS;
+      this.audio.updateDrone(false, 0, 0);
+      this.audio.play('sectorClear');
+
+      if (this.score > this.save.bestScore) {
+        this.save.bestScore = Math.round(this.score);
+      }
+      if (sector.id + 1 > this.save.unlockedSector && sector.id + 1 <= SS.SECTORS.length) {
+        this.save.unlockedSector = sector.id + 1;
+      }
+      U.writeSave(C.STORAGE_KEY, this.save);
+
+      if (sector.id === SS.SECTORS.length) {
+        this.enterVictory();
+        return;
+      }
+
+      this.state = 'clear';
+      this.ui.showSectorClear({
+        sectorId: sector.id,
+        sectorName: sector.name,
+        time: this.sectorTime,
+        orbsCollected: this.orbsCollected,
+        orbsTotal: this.world.orbs.length,
+        skims: this.skims,
+        score: this.score
+      });
+    }
+
+    _gameOver(reason) {
+      this.state = 'gameover';
+      this.audio.updateDrone(false, 0, 0);
+      this.audio.play('gameover');
+      if (this.score > this.save.bestScore) {
+        this.save.bestScore = Math.round(this.score);
+        U.writeSave(C.STORAGE_KEY, this.save);
+      }
+      const lit = this.world.relays.filter((r) => r.active).length;
+      this.ui.showGameOver({
+        reason,
+        sectorId: this.currentSectorId,
+        score: this.score,
+        bestScore: this.save.bestScore,
+        relaysLit: lit,
+        relaysTotal: this.world.relays.length
+      });
+    }
+
+    _bumpCombo() {
+      this.combo = Math.min(8, this.combo + 1);
+      this.comboTimer = C.COMBO_WINDOW;
+    }
+
+    _addScore(base, x, y, prefix, color) {
+      const gained = base * this.combo;
+      this.score += gained;
+      this.sectorScore += gained;
+      this.world.floatingTexts.push(new E.FloatingText(x, y, `${prefix}${gained}`, color));
+    }
+
+    _spawnParticle(x, y, vx, vy, life, size, color) {
+      this.world.particles.push(new E.Particle(x, y, vx, vy, life, size, color, false));
+    }
+
+    _spawnBurst(x, y, count, color, maxSpeed) {
+      for (let i = 0; i < count; i += 1) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = U.randRange(maxSpeed * 0.25, maxSpeed);
+        this._spawnParticle(
+          x, y, Math.cos(a) * sp, Math.sin(a) * sp,
+          U.randRange(0.28, 0.72), U.randRange(2, 4.5), color
+        );
+      }
+    }
+
+    _updateParticles(dt) {
+      const pts = this.world.particles;
+      for (let i = pts.length - 1; i >= 0; i -= 1) {
+        const p = pts[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.96;
+        p.vy *= 0.96;
+        p.life -= dt;
+        if (p.life <= 0) pts.splice(i, 1);
+      }
+
+      const fts = this.world.floatingTexts;
+      for (let i = fts.length - 1; i >= 0; i -= 1) {
+        const ft = fts[i];
+        ft.y += ft.vy * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) fts.splice(i, 1);
+      }
+    }
+
+    _syncHUD() {
+      const relaysLit = this.world.relays.filter((r) => r.active).length;
+      this.ui.updateHUD({
+        sectorId: this.currentSectorId,
+        relaysLit,
+        relaysTotal: this.world.relays.length,
+        hull: this.craft.hull,
+        score: this.score,
+        combo: this.combo,
+        sailDeploy: this.craft.sailDeploy,
+        charge: this.craft.charge,
+        speed: Math.hypot(this.craft.vx, this.craft.vy),
+        flux: this.craft.lastFlux,
+        heatLevel: this.craft.heatLevel,
+        damageFlash: this.damageFlash
+      });
+    }
+  }
+
+  SS.GameEngine = GameEngine;
+
+  // Auto-boot cleanly when DOM is ready
+  window.addEventListener('DOMContentLoaded', () => {
+    const engine = new GameEngine();
+    root.__SOLAR_SAIL__ = engine;
+    engine.boot();
+  });
+})(window);

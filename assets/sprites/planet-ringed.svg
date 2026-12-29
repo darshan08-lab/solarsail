@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 120" width="180" height="120">
+  <defs>
+    <radialGradient id="gasBody" cx="35%" cy="32%" r="70%">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="40%" stop-color="#3b82f6"/>
+      <stop offset="78%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </radialGradient>
+    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.25"/>
+      <stop offset="30%" stop-color="#fde68a" stop-opacity="0.65"/>
+      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.3"/>
+      <stop offset="72%" stop-color="#fde68a" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#93c5fd" stop-opacity="0.2"/>
+    </linearGradient>
+    <clipPath id="planetClip">
+      <circle cx="90" cy="60" r="38"/>
+    </clipPath>
+  </defs>
+  <!-- Back ring -->
+  <ellipse cx="90" cy="60" rx="82" ry="18" fill="none" stroke="url(#ringGrad)" stroke-width="11" transform="rotate(-14 90 60)" opacity="0.55"/>
+  <!-- Planet sphere -->
+  <circle cx="90" cy="60" r="38" fill="url(#gasBody)"/>
+  <!-- Atmospheric bands -->
+  <g clip-path="url(#planetClip)" opacity="0.35">
+    <rect x="44" y="34" width="92" height="7" fill="#bae6fd" transform="rotate(-8 90 60)"/>
+    <rect x="44" y="50" width="92" height="10" fill="#1d4ed8" transform="rotate(-8 90 60)"/>
+    <rect x="44" y="66" width="92" height="6" fill="#93c5fd" transform="rotate(-8 90 60)"/>
+    <rect x="44" y="78" width="92" height="8" fill="#172554" transform="rotate(-8 90 60)"/>
+  </g>
+  <!-- Subtle crescent rim light -->
+  <path d="M 62 34 A 38 38 0 0 1 118 34 A 36 30 0 0 0 62 34 Z" fill="#e0f2fe" opacity="0.3"/>
+  <!-- Front ring arc -->
+  <path d="M 10 80 A 82 18 -14 0 0 170 40" fill="none" stroke="url(#ringGrad)" stroke-width="10" opacity="0.85"/>
+  <path d="M 22 76 A 70 14 -14 0 0 158 44" fill="none" stroke="#e0f2fe" stroke-width="1.5" opacity="0.5"/>
+</svg>
