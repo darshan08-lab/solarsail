@@ -167,8 +167,9 @@
       // 11. Photon Orbs
       this._drawOrbs(ctx, world.orbs);
 
-      // 12. Asteroids
+      // 12. Asteroids & Space Debris
       this._drawAsteroids(ctx, world.asteroids);
+      this._drawDebris(ctx, world.debris);
 
       // 13. Player Craft (trajectory prediction, trail, force vector, hull + sail)
       if (craft) {
@@ -364,7 +365,15 @@
       }
 
       for (const p of world.planets) {
-        ctx.strokeStyle = 'rgba(76, 201, 240, 0.16)';
+        // Dangerous outer atmospheric/radiation zone ring
+        ctx.strokeStyle = 'rgba(255, 92, 119, 0.24)';
+        ctx.setLineDash([7, 7]);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius * 1.9, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = 'rgba(76, 201, 240, 0.14)';
         ctx.setLineDash([5, 9]);
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius + 95, 0, Math.PI * 2);
@@ -656,6 +665,36 @@
         }
         ctx.restore();
       }
+    }
+
+    _drawDebris(ctx, debris) {
+      if (!debris || !debris.length) return;
+      ctx.save();
+      for (const d of debris) {
+        ctx.save();
+        ctx.translate(d.x, d.y);
+        ctx.rotate(d.angle);
+        const s = d.radius;
+        ctx.fillStyle = '#64748b';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(s, -s * 0.25);
+        ctx.lineTo(s * 0.15, s * 0.8);
+        ctx.lineTo(-s * 0.9, s * 0.2);
+        ctx.lineTo(-s * 0.35, -s * 0.75);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Blinking salvage beacon
+        ctx.fillStyle = '#ff9f1c';
+        ctx.globalAlpha = 0.55 + Math.sin(this.time * 6 + d.angle) * 0.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
     }
 
     _drawPrediction(ctx, craft) {

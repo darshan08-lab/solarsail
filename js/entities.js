@@ -220,6 +220,31 @@
       }
     }
 
+    // Place smaller metallic Space Debris shards
+    const debris = [];
+    const debrisCount = Math.max(4, Math.floor(sector.asteroidCount * 0.35));
+    for (let i = 0; i < debrisCount; i += 1) {
+      for (let attempt = 0; attempt < 24; attempt += 1) {
+        const a = rng() * Math.PI * 2;
+        const r = U.randRange(sector.asteroidMinDist + 110, sector.worldRadius - 160);
+        const x = Math.cos(a) * r;
+        const y = Math.sin(a) * r;
+        const radius = U.randRange(9, 14);
+        if (!isClear(x, y, radius + 28, true)) continue;
+        const speed = U.randRange(sector.asteroidSpeed * 0.8, sector.asteroidSpeed * 1.4);
+        const dir = a + Math.PI * 0.5 + (rng() - 0.5) * 1.1;
+        debris.push({
+          x, y,
+          vx: Math.cos(dir) * speed,
+          vy: Math.sin(dir) * speed,
+          radius,
+          angle: rng() * Math.PI * 2,
+          rotSpeed: (rng() - 0.5) * 2.8
+        });
+        break;
+      }
+    }
+
     // Ambient solar wind motes for crisp sense of radiation speed
     const motes = [];
     for (let i = 0; i < 95; i += 1) {
@@ -242,6 +267,7 @@
       gate,
       orbs,
       asteroids,
+      debris,
       flares: [],
       particles: [],
       floatingTexts: [],

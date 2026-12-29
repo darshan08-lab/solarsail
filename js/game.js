@@ -554,9 +554,10 @@
       // 4. World updates & collisions
       this._updateMotes(dt);
       this._updateAsteroids(dt);
+      this._updateDebris(dt);
       this._updateOrbs();
       this._updateRelaysAndGate(dt);
-      this._updateStarAndPlanetCollisions();
+      this._updateStarAndPlanetCollisions(dt);
       this._updateParticles(dt);
 
       // Camera looks gently ahead along velocity vector
@@ -631,6 +632,8 @@
           } else {
             this._damageCraft('Shattered on an asteroid cluster.');
           }
+        } else if (craft.burstTimer <= 0 && this._pointToSailDist(a.x, a.y) < a.radius + 4) {
+          this._damageSailOnly(a.x, a.y, 12);
         }
       }
     }
@@ -704,7 +707,76 @@
       }
     }
 
-    _updateStarAndPlanetCollisions() {
+    _pointToSailDist(px, py) {
+      const craft = this.craft;
+      const sailA = craft.angle + craft.sailOffset;
+      const halfSpan = (48 * (0.28 + craft.sailDeploy * 0.82));
+      const cx = craft.x - Math.cos(craft.angle) * 10;
+      const cy = craft.y - Math.sin(craft.angle) * 10;
+      const dx = -Math.sin(sailA);
+      const dy = Math.cos(sailA);
+      const x1 = cx - dx * halfSpan;
+      const y1 = cy - dy * halfSpan;
+      const x2 = cx + dx * halfSpan;
+      const y2 = cy + dy * halfSpan;
+      const abx = x2 - x1;
+      const aby = y2 - y1;
+      const t = U.clamp(((px - x1) * abx + (py - y1) * aby) / (abx * abx + aby * aby || 1), 0, 1);
+      return Math.hypot(px - (x1 + abx * t), py - (y1 + aby * t));
+    }
+
+    _damageSailOnly(x, y, amount) {
+      const craft = this.craft;
+      if (craft.invulnTimer > 0) return;
+      craft.sailDurability = Math.max(10, craft.sailDurability - amount);
+      craft.invulnTimer = 0.55;
+      this.renderer.addShake(4);
+      this._spawnBurst(x, y, 10, C.COLORS.amber, 145);
+      this.world.floatingTexts.push(new E.FloatingText(x, y - 16, 'SAIL GRAZE', C.COLORS.gold));
+      this.audio.play('hit');
+    }
+
+    _updateDebris(dt) {
+      const debris = this.world.debris;
+      if (!debris) return;
+      const craft = this.craft;
+      const maxR = this.world.sector.worldRadius - 50;
+
+      for (const d of debris) {
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        d.angle += d.rotSpeed * dt;
+        const distO = Math.hypot(d.x, d.y);
+        if (distO > maxR) {
+          const nx = d.x / distO;
+          const ny = d.y / distO;
+          d.x = nx * maxR;
+          d.y = ny * maxR;
+          const outDot = d.vx * nx + d.vy * ny;
+          if (outDot > 0) {
+            d.vx -= nx * outDot * 2;
+            d.vy -= ny * outDot * 2;
+          }
+        }
+
+        const hitDist = d.radius + craft.radius - 4;
+        if (U.distSq(craft.x, craft.y, d.x, d.y) < hitDist * hitDist) {
+          if (craft.burstTimer > 0) {
+            this._spawnBurst(d.x, d.y, 8, C.COLORS.gold, 140);
+            continue;
+          }
+          const nx = (craft.x - d.x) / (Math.hypot(craft.x - d.x, craft.y - d.y) || 1);
+          const ny = (craft.y - d.y) / (Math.hypot(craft.x - d.x, craft.y - d.y) || 1);
+          craft.vx += nx * 120;
+          craft.vy += ny * 120;
+          this._damageCraft('Hull punctured by orbital debris.');
+        } else if (this._pointToSailDist(d.x, d.y) < d.radius + 4) {
+          this._damageSailOnly(d.x, d.y, 9);
+        }
+      }
+    }
+
+    _updateStarAndPlanetCollisions(dt) {
       const craft = this.craft;
       for (const s of this.world.stars) {
         const d = U.dist(craft.x, craft.y, s.x, s.y);
@@ -720,6 +792,20 @@
       }
       for (const p of this.world.planets) {
         const d = U.dist(craft.x, craft.y, p.x, p.y);
+        // Dangerous outer planetary atmosphere/radiation zone
+        if (d < p.radius * 1.9 && d >= p.radius + craft.radius - 4) {
+          craft.sailDurability = Math.max(10, craft.sailDurability - 9 * dt);
+          craft.heatLevel = Math.max(craft.heatLevel, 0.55);
+          if (Math.random() < 0.25) {
+            this._spawnParticle(
+              craft.x + U.randRange(-14, 14),
+              craft.y + U.randRange(-14, 14),
+              U.randRange(-40, 40),
+              U.randRange(-40, 40),
+              0.28, 2.2, C.COLORS.danger
+            );
+          }
+        }
         if (d < p.radius + craft.radius - 4) {
           const nx = (craft.x - p.x) / (d || 1);
           const ny = (craft.y - p.y) / (d || 1);
