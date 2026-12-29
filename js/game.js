@@ -310,6 +310,11 @@
     enterVictory() {
       this.state = 'victory';
       this.audio.updateDrone(false, 0, 0);
+      this.renderer.addShake(8);
+      if (this.craft && this.world) {
+        this._spawnBurst(this.craft.x, this.craft.y, 40, C.COLORS.gold, 280);
+        this._spawnBurst(this.craft.x, this.craft.y, 32, C.COLORS.mint, 240);
+      }
       if (this.score > this.save.bestScore) {
         this.save.bestScore = Math.round(this.score);
         U.writeSave(C.STORAGE_KEY, this.save);

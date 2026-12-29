@@ -257,26 +257,32 @@
       id: 6,
       name: 'Outer Horizon',
       difficulty: 'Hard',
-      subtitle: 'Navigate dual ringed giants under intense flares.',
+      subtitle: 'Final frontier: extreme turbulence, dual giants & strict limits.',
       worldRadius: 1580,
       spawn: { x: -1020, y: 260, vx: 85, vy: -115, angle: -0.65 },
-      flareInterval: 7.5,
+      flareInterval: 5.8,
+      windShiftSpeed: 0.78,
+      windShiftAmp: 0.85,
+      startEnergy: 30,
+      startSailDurability: 75,
+      sailDamageMultiplier: 1.55,
       stars: [
         {
           x: -380, y: -220, radius: 68, coronaRadius: 162, skimRadius: 222,
-          gravity: 5200000, flux: 24500000,
+          gravity: 5200000, flux: 30500000,
           coreColor: '#fff9e6', midColor: '#ffd166', outerColor: '#ff4f2c'
         },
         {
           x: 360, y: 200, radius: 66, coronaRadius: 158, skimRadius: 218,
-          gravity: 5000000, flux: 25500000,
+          gravity: 5000000, flux: 31500000,
           coreColor: '#f0faff', midColor: '#72efdd', outerColor: '#3a86ff'
         }
       ],
       planets: [
         {
           x: -60, y: 580, radius: 48, gravity: 8200000,
-          ringed: true, color: '#60a5fa'
+          ringed: true, color: '#60a5fa',
+          orbitRadius: 580, orbitSpeed: 0.2, orbitAngle: Math.PI * 0.55
         },
         {
           x: 80, y: -560, radius: 44, gravity: 7400000,
@@ -290,10 +296,10 @@
         { x: 690, y: 680 }
       ],
       gate: { x: 1120, y: 40 },
-      asteroidCount: 32,
-      asteroidSpeed: 44,
-      asteroidMinDist: 200,
-      orbCount: 28,
+      asteroidCount: 38,
+      asteroidSpeed: 48,
+      asteroidMinDist: 190,
+      orbCount: 24,
       nebulaTint: 'rgba(255, 92, 119, 0.08)'
     }
   ];
