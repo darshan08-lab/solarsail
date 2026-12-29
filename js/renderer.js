@@ -974,6 +974,16 @@
         ctx.closePath();
         ctx.fill();
         ctx.restore();
+
+        // Subtle distance readout beneath off-screen objective marker
+        const distM = Math.round(Math.hypot(t.x - craft.x, t.y - craft.y));
+        ctx.save();
+        ctx.font = '700 10px ui-monospace, Menlo, Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = t.color;
+        ctx.globalAlpha = 0.85;
+        ctx.fillText(`${distM}m`, rx, ry + 20);
+        ctx.restore();
       }
       ctx.restore();
     }

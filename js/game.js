@@ -683,6 +683,9 @@
             craft.charge = Math.min(100, craft.charge + 35);
             this._bumpCombo();
             this._addScore(C.SCORE_RELAY, r.x, r.y - 36, 'RELAY LIT +', C.COLORS.mint);
+            if (Math.hypot(craft.vx, craft.vy) >= 120) {
+              this._addScore(150, r.x, r.y - 54, 'PRECISION +', C.COLORS.gold);
+            }
             this._spawnBurst(r.x, r.y, 26, C.COLORS.mint, 210);
             this.renderer.addShake(6);
             this.audio.play('relay');
