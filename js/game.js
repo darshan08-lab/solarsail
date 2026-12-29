@@ -33,7 +33,8 @@
       this.combo = 1;
       this.comboTimer = 0;
       this.sectorTime = 0;
-      this.timeLimit = 100 + sector.id * 15; // generous arcade countdown (115s–190s)
+      this.timeLimit = sector.id === 1 ? 150 : 100 + sector.id * 15; // extra relaxed time for Level 1 tutorial
+      this.tutorialStep = sector.id === 1 ? 1 : 0; // 1..3 guided tutorial on Level 1
       this.efficiencyTick = 0;
       this.orbsCollected = 0;
       this.skims = 0;
@@ -263,7 +264,8 @@
       this.combo = 1;
       this.comboTimer = 0;
       this.sectorTime = 0;
-      this.timeLimit = 100 + sector.id * 15; // generous arcade countdown (115s–190s)
+      this.timeLimit = sector.id === 1 ? 150 : 100 + sector.id * 15; // extra relaxed time for Level 1 tutorial
+      this.tutorialStep = sector.id === 1 ? 1 : 0; // 1..3 guided tutorial on Level 1
       this.efficiencyTick = 0;
       this.orbsCollected = 0;
       this.skims = 0;
@@ -278,7 +280,11 @@
       this.state = 'playing';
       this.ui.hideAllScreens();
       this.ui.showHUD(true);
-      this.ui.showBanner(`SECTOR ${sector.id} · ${sector.name}`, false, 2800);
+      if (this.tutorialStep === 1) {
+        this.ui.showBanner('TUTORIAL 1/3 · Press Q / E to angle your solar sail', false, 6000);
+      } else {
+        this.ui.showBanner(`LEVEL ${sector.id} · ${sector.name}`, false, 2800);
+      }
     }
 
     pause() {
@@ -368,6 +374,20 @@
           this.score += 15;
           this.sectorScore += 15;
         }
+      }
+
+      // Guided interactive tutorial progression (Level 1 only)
+      if (this.tutorialStep === 1 && Math.abs(craft.sailOffset) > 0.17) {
+        this.tutorialStep = 2;
+        this.audio.play('click');
+        this.ui.showBanner('TUTORIAL 2/3 · Hold W to deploy sail & ride the solar wind', false, 6000);
+      } else if (this.tutorialStep === 2 && (craft.sailDeploy >= 0.85 || Math.hypot(craft.vx, craft.vy) > 135)) {
+        this.tutorialStep = 3;
+        this.audio.play('click');
+        this.ui.showBanner('TUTORIAL 3/3 · Reach the 3 cyan Checkpoints to open the Gate', false, 6000);
+      } else if (this.tutorialStep === 3 && world.relays.some((r) => r.active)) {
+        this.tutorialStep = 0;
+        this.ui.showBanner('GREAT SAILING! Light the remaining checkpoints', false, 3200);
       }
 
       // Combo decay
