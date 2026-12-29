@@ -15,6 +15,7 @@
       this.vx = spawn.vx;
       this.vy = spawn.vy;
       this.angle = spawn.angle;
+      this.angularVel = 0;        // smoothed hull angular velocity for controlled turning
       this.sailOffset = 0;        // independent sail gimbal angle relative to hull (rad)
       this.sailAngularVel = 0;    // smoothed angular velocity for fluid sail rotation
       this.turnInput = 0;         // used for RCS maneuvering thruster VFX

@@ -370,7 +370,10 @@
         turn = U.clamp(diff * 4.5, -1, 1);
       }
       craft.turnInput = turn;
-      craft.angle = U.normAngle(craft.angle + turn * C.ROTATE_SPEED * dt);
+      // Smooth angular momentum for controlled hull turning
+      const targetHullVel = turn * C.ROTATE_SPEED;
+      craft.angularVel = U.lerp(craft.angularVel, targetHullVel, 1 - Math.exp(-10 * dt));
+      craft.angle = U.normAngle(craft.angle + craft.angularVel * dt);
 
       // Independent solar sail gimbal angle (-75° to +75° relative to hull) with smooth damping
       const sailRot = this.input.getSailRotate();
@@ -485,9 +488,17 @@
       craft.x += craft.vx * dt;
       craft.y += craft.vy * dt;
 
-      // Soft outer Heliopause magnetic bounce boundary
+      // Soft outer Heliopause magnetic containment boundary (prevents leaving playable area)
       const dOrigin = Math.hypot(craft.x, craft.y);
+      const warnR = world.sector.worldRadius - 120;
       const maxR = world.sector.worldRadius - craft.radius;
+      if (dOrigin > warnR && dOrigin > 0) {
+        const nx = craft.x / dOrigin;
+        const ny = craft.y / dOrigin;
+        const pushFactor = U.clamp((dOrigin - warnR) / Math.max(1, maxR - warnR), 0, 1);
+        craft.vx -= nx * pushFactor * 165 * dt;
+        craft.vy -= ny * pushFactor * 165 * dt;
+      }
       if (dOrigin > maxR) {
         const nx = craft.x / dOrigin;
         const ny = craft.y / dOrigin;
@@ -498,6 +509,7 @@
           craft.vx -= nx * outDot * 1.65;
           craft.vy -= ny * outDot * 1.65;
           this._spawnBurst(craft.x, craft.y, 6, C.COLORS.cyan, 90);
+          this.ui.showBanner('SECTOR BOUNDARY — TURNING BACK', true, 1200);
         }
       }
 
