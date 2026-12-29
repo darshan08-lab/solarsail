@@ -108,27 +108,46 @@
       }
     }
 
-    showTitle(bestScore, unlockedSector, selectedSector, onSelectSector) {
+    showTitle(bestScore, unlockedSector, completedSectors, selectedSector, onSelectSector) {
       this.hideAllScreens();
       this.showHUD(false);
       this.el.titleBest.textContent = U.formatNumber(bestScore);
       if (this.el.playSectorHint) {
-        this.el.playSectorHint.textContent = `Sector ${selectedSector}`;
+        this.el.playSectorHint.textContent = `Level ${selectedSector}`;
       }
       this.el.screenTitle.classList.remove('hidden');
 
+      const completedSet = new Set(completedSectors || []);
       this.el.sectorSelect.innerHTML = '';
       SS.SECTORS.forEach((sec) => {
         const locked = sec.id > unlockedSector;
+        const completed = completedSet.has(sec.id);
+        const diffClass = `diff-${sec.difficulty.toLowerCase()}`;
+        const statusText = locked
+          ? 'LOCKED'
+          : completed
+            ? '✓ COMPLETED · REPLAY'
+            : sec.id === selectedSector
+              ? 'READY · PLAY'
+              : 'UNLOCKED · PLAY';
+        const statusClass = locked ? 'locked' : completed ? 'completed' : '';
+
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'sector-card' + (sec.id === selectedSector ? ' selected' : '');
+        btn.className =
+          'sector-card' +
+          (locked ? ' locked' : '') +
+          (completed ? ' completed' : '') +
+          (!locked && sec.id === selectedSector ? ' selected' : '');
         btn.disabled = locked;
         btn.innerHTML =
-          `<span class="sector-card-num">SECTOR ${sec.id}</span>` +
+          `<div class="sector-card-top">` +
+            `<span class="sector-card-num">${locked ? '🔒 ' : ''}LEVEL ${sec.id}</span>` +
+            `<span class="diff-badge ${diffClass}">${sec.difficulty.toUpperCase()}</span>` +
+          `</div>` +
           `<span class="sector-card-name">${sec.name}</span>` +
           `<span class="sector-card-desc">${sec.subtitle}</span>` +
-          `<span class="sector-card-status">${locked ? 'LOCKED' : sec.id === selectedSector ? 'SELECTED · LAUNCH' : 'READY'}</span>`;
+          `<span class="sector-card-status ${statusClass}">${statusText}</span>`;
         btn.addEventListener('click', () => onSelectSector(sec.id));
         this.el.sectorSelect.appendChild(btn);
       });

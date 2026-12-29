@@ -72,6 +72,7 @@
     {
       id: 1,
       name: 'Sol Inner Orbit',
+      difficulty: 'Easy',
       subtitle: 'Catch the solar breeze and ignite 3 relays.',
       worldRadius: 1120,
       spawn: { x: -420, y: 240, vx: 65, vy: -95, angle: -0.55 },
@@ -99,6 +100,7 @@
     {
       id: 2,
       name: 'Amber Belt',
+      difficulty: 'Easy',
       subtitle: 'Slingshot around the ringed giant.',
       worldRadius: 1260,
       spawn: { x: -640, y: 200, vx: 40, vy: -115, angle: -0.95 },
@@ -131,6 +133,7 @@
     {
       id: 3,
       name: 'Flare Corridor',
+      difficulty: 'Medium',
       subtitle: 'Furl during surges or ride them to victory.',
       worldRadius: 1320,
       spawn: { x: -680, y: -180, vx: 70, vy: 95, angle: 0.35 },
@@ -163,6 +166,7 @@
     {
       id: 4,
       name: 'Binary Dawn',
+      difficulty: 'Medium',
       subtitle: 'Tack across twin stars with crossing winds.',
       worldRadius: 1420,
       spawn: { x: -860, y: 120, vx: 75, vy: -90, angle: -0.45 },
@@ -196,6 +200,7 @@
     {
       id: 5,
       name: 'The Heliopause Gate',
+      difficulty: 'Hard',
       subtitle: 'Master both suns and enter deep space.',
       worldRadius: 1520,
       spawn: { x: -940, y: 360, vx: 80, vy: -105, angle: -0.6 },
@@ -230,6 +235,49 @@
       asteroidMinDist: 200,
       orbCount: 26,
       nebulaTint: 'rgba(130, 120, 255, 0.08)'
+    },
+    {
+      id: 6,
+      name: 'Outer Horizon',
+      difficulty: 'Hard',
+      subtitle: 'Navigate dual ringed giants under intense flares.',
+      worldRadius: 1580,
+      spawn: { x: -1020, y: 260, vx: 85, vy: -115, angle: -0.65 },
+      flareInterval: 7.5,
+      stars: [
+        {
+          x: -380, y: -220, radius: 68, coronaRadius: 162, skimRadius: 222,
+          gravity: 5200000, flux: 24500000,
+          coreColor: '#fff9e6', midColor: '#ffd166', outerColor: '#ff4f2c'
+        },
+        {
+          x: 360, y: 200, radius: 66, coronaRadius: 158, skimRadius: 218,
+          gravity: 5000000, flux: 25500000,
+          coreColor: '#f0faff', midColor: '#72efdd', outerColor: '#3a86ff'
+        }
+      ],
+      planets: [
+        {
+          x: -60, y: 580, radius: 48, gravity: 8200000,
+          ringed: true, color: '#60a5fa'
+        },
+        {
+          x: 80, y: -560, radius: 44, gravity: 7400000,
+          ringed: true, color: '#38bdf8'
+        }
+      ],
+      relays: [
+        { x: -640, y: -640 },
+        { x: 240, y: -200 },
+        { x: 780, y: -520 },
+        { x: 690, y: 680 }
+      ],
+      gate: { x: 1120, y: 40 },
+      asteroidCount: 32,
+      asteroidSpeed: 44,
+      asteroidMinDist: 200,
+      orbCount: 28,
+      nebulaTint: 'rgba(255, 92, 119, 0.08)'
     }
   ];
 })(window);

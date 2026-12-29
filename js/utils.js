@@ -40,14 +40,18 @@
 
   // Safe localStorage wrapper (handles private browsing or restricted file:// origins)
   U.loadSave = (key) => {
-    const fallback = { bestScore: 0, unlockedSector: 1, muted: false };
+    const fallback = { bestScore: 0, unlockedSector: 1, completedSectors: [], muted: false };
     try {
       const raw = root.localStorage.getItem(key);
       if (!raw) return fallback;
       const parsed = JSON.parse(raw);
+      const completed = Array.isArray(parsed.completedSectors)
+        ? parsed.completedSectors.map(Number).filter((n) => n >= 1 && n <= SS.SECTORS.length)
+        : [];
       return {
         bestScore: Number(parsed.bestScore) || 0,
         unlockedSector: U.clamp(Number(parsed.unlockedSector) || 1, 1, SS.SECTORS.length),
+        completedSectors: Array.from(new Set(completed)),
         muted: Boolean(parsed.muted)
       };
     } catch (_err) {

@@ -125,7 +125,7 @@
       });
       document.getElementById('btn-set-reset').addEventListener('click', () => {
         click();
-        this.save = { bestScore: 0, unlockedSector: 1, muted: this.audio.muted };
+        this.save = { bestScore: 0, unlockedSector: 1, completedSectors: [], muted: this.audio.muted };
         this.selectedSectorId = 1;
         U.writeSave(C.STORAGE_KEY, this.save);
         this.ui.showSettings(false);
@@ -231,13 +231,19 @@
       this.titleOrbitAngle = 2.4;
       this.damageFlash = 0;
       this.audio.updateDrone(false, 0, 0);
-      this.ui.showTitle(this.save.bestScore, this.save.unlockedSector, this.selectedSectorId, (id) => {
-        this.audio.unlock();
-        this.audio.play('click');
-        this.selectedSectorId = id;
-        this.score = 0;
-        this.startSector(id, false);
-      });
+      this.ui.showTitle(
+        this.save.bestScore,
+        this.save.unlockedSector,
+        this.save.completedSectors,
+        this.selectedSectorId,
+        (id) => {
+          this.audio.unlock();
+          this.audio.play('click');
+          this.selectedSectorId = id;
+          this.score = 0;
+          this.startSector(id, false);
+        }
+      );
       this.renderer.updateCamera(-210, -25, 1, true);
     }
 
@@ -692,6 +698,9 @@
 
       if (this.score > this.save.bestScore) {
         this.save.bestScore = Math.round(this.score);
+      }
+      if (!this.save.completedSectors.includes(sector.id)) {
+        this.save.completedSectors.push(sector.id);
       }
       if (sector.id + 1 > this.save.unlockedSector && sector.id + 1 <= SS.SECTORS.length) {
         this.save.unlockedSector = sector.id + 1;

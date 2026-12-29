@@ -609,12 +609,56 @@ kbd {
   cursor: not-allowed;
 }
 
+.sector-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .sector-card-num {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
   color: var(--gold);
   letter-spacing: 0.14em;
+}
+
+.diff-badge {
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.diff-easy {
+  background: rgba(128, 255, 219, 0.14);
+  border: 1px solid rgba(128, 255, 219, 0.42);
+  color: var(--mint);
+}
+
+.diff-medium {
+  background: rgba(255, 209, 102, 0.15);
+  border: 1px solid rgba(255, 209, 102, 0.45);
+  color: var(--gold);
+}
+
+.diff-hard {
+  background: rgba(255, 92, 119, 0.15);
+  border: 1px solid rgba(255, 92, 119, 0.48);
+  color: var(--danger);
+}
+
+.sector-card.completed {
+  border-color: rgba(128, 255, 219, 0.45);
+  background: rgba(14, 34, 54, 0.78);
+}
+
+.sector-card.locked {
+  background: rgba(9, 14, 28, 0.62);
+  border-style: dashed;
 }
 
 .sector-card-name {
@@ -632,8 +676,16 @@ kbd {
   margin-top: auto;
   font-family: var(--font-mono);
   font-size: 10px;
-  color: var(--mint);
+  color: var(--cyan);
   letter-spacing: 0.12em;
+}
+
+.sector-card-status.completed {
+  color: var(--mint);
+}
+
+.sector-card-status.locked {
+  color: var(--text-dim);
 }
 
 /* Settings Modal */
